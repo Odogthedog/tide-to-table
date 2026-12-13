@@ -1,0 +1,3 @@
+# Install Aftman (https://github.com/LPGhatguy/aftman), then run `aftman install` here.
+[tools]
+rojo = "rojo-rbx/rojo@7.4.4"
