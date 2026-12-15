@@ -29,8 +29,14 @@ local function surfaceMaterial(x: number, z: number, h: number, slope: number, w
 			end
 			return M.Sandstone
 		end
-		if h < -3 and math.noise(x / 30, z / 30, 8.1) > 0.4 then
-			return M.Ground -- seagrass patches
+		if Layout.isClearSand(x, z) then
+			return M.Sand -- open white-sand patches
+		end
+		if h < -3 and math.noise(x / 30, z / 30, 8.1) > 0.35 then
+			return M.Ground -- seagrass beds
+		end
+		if h < -4 and math.noise(x / 22, z / 22, 9.4) > 0.3 then
+			return M.Pavement -- rubble and old coral
 		end
 		return M.Sand
 	end
@@ -79,9 +85,12 @@ function TerrainGenerator.Generate(onProgress: ((number) -> ())?)
 	local n = (2 * E) // RES
 	local ny = (Y_MAX - Y_MIN) // RES
 
-	-- Open ocean beyond the generated square, out to the horizon.
+	-- Open ocean beyond the generated square, out to the horizon: a wide,
+	-- shallower outer ring (cheap) and a deep inner ring around the island.
+	terrain:FillBlock(CFrame.new(0, -12, 0), Vector3.new(7168, 24, 7168), M.Water)
+	terrain:FillBlock(CFrame.new(0, -26, 0), Vector3.new(7168, 4, 7168), M.Asphalt)
 	terrain:FillBlock(CFrame.new(0, -32, 0), Vector3.new(4096, 64, 4096), M.Water)
-	terrain:FillBlock(CFrame.new(0, -62, 0), Vector3.new(4096, 4, 4096), M.Sand)
+	terrain:FillBlock(CFrame.new(0, -62, 0), Vector3.new(4096, 4, 4096), M.Asphalt)
 
 	-- Heightmap.
 	local heights = table.create(n)
@@ -194,6 +203,27 @@ function TerrainGenerator.Generate(onProgress: ((number) -> ())?)
 		local h = Layout.height(x, z)
 		terrain:FillBall(Vector3.new(x, h, z), rng:NextNumber(3, 9), M.Rock)
 	end
+	-- Underwater boulders and reef rock, kept off the clear sand patches.
+	local placed = 0
+	for _ = 1, 2000 do
+		if placed >= 320 then
+			break
+		end
+		local x = rng:NextNumber(-E * 0.85, E * 0.85)
+		local z = rng:NextNumber(-E * 0.85, E * 0.85)
+		local h = Layout.height(x, z)
+		if h < -3 and h > -40 and Layout.waterLevel(x, z, h) == 0 and not Layout.isClearSand(x, z) and not Layout.nearDock(x, z, 16) then
+			local size = rng:NextNumber(2.5, 7) * (h < -14 and 1.5 or 1)
+			local material = (rng:NextNumber() > 0.4) and M.Rock or M.Slate
+			terrain:FillBall(Vector3.new(x, h + size * 0.15, z), size, material)
+			if rng:NextNumber() > 0.6 then
+				local off = Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * size
+				terrain:FillBall(Vector3.new(x, h, z) + off, size * 0.6, M.Rock)
+			end
+			placed += 1
+		end
+	end
+
 	-- A rocky outcrop under the lighthouse.
 	local lh = Layout.Lighthouse.position
 	for _ = 1, 10 do
@@ -232,6 +262,7 @@ function TerrainGenerator.ApplyLook()
 	terrain:SetMaterialColor(M.Sandstone, Color3.fromRGB(170, 160, 128))
 	terrain:SetMaterialColor(M.Basalt, Color3.fromRGB(70, 68, 66))
 	terrain:SetMaterialColor(M.Asphalt, Color3.fromRGB(36, 44, 52))
+	terrain:SetMaterialColor(M.Pavement, Color3.fromRGB(176, 168, 150))
 
 	local clouds = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
 	clouds.Cover = 0.5

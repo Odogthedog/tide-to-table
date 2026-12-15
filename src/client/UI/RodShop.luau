@@ -19,8 +19,9 @@ local snapshot = nil
 local open = false
 
 -- The best value of each stat, to scale the bars.
-local MAX = { zoneSize = 0.3, reelSpeed = 1.75, control = 1.45, luck = 1.8, maxCastDistance = 92 }
+local MAX = { power = 10, zoneSize = 0.32, reelSpeed = 1.75, control = 1.45, luck = 1.8, maxCastDistance = 92 }
 local STATS = {
+	{ key = "power", label = "Strength" },
 	{ key = "zoneSize", label = "Catch zone" },
 	{ key = "reelSpeed", label = "Reel speed" },
 	{ key = "control", label = "Control" },

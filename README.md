@@ -9,7 +9,9 @@ Design doc: https://claude.ai/artifact/T5ogMNHe1C1PAZJkY45cix
 - **Catch and Cook day cycle.** Catch runs 6 AM to 6 PM (10 minutes). Cook runs 6 PM to 1 AM (6 minutes). Then an end-of-day summary and a new morning. Minimal cards introduce each phase, and a clock sits at the top of the screen.
 - **Realistic lighting.** Future lighting, an atmosphere and colour grade that shift through sunrise, noon, golden hour, sunset, blue hour and night, plus bloom, sun rays, depth of field, animated grass and stars. Lamps, string lights and torches switch on at dusk.
 - **A life-size restaurant on the southeast coast** in three tiers: The Salty Shack, Salty's Beach Grill and Salty's Seafood House. Walk up to the Customize board to change wall, trim, roof and accent colours.
-- **Fishing by location.** Aim with the cursor; a marker on the water shows where the cast will land and what kind of water it is. Each habitat has its own realistic species: freshwater ponds (bass, catfish, koi), the lagoon flats (bonefish, permit, tarpon), the reef and coast (snapper, grouper, lionfish) and deep water past the drop-off (tuna, swordfish, blue marlin). The north cliffs by the lighthouse are the easiest place to reach deep water. Rarer and bigger fish fight harder.
+- **Fishing by location.** Aim with the cursor; a marker on the water shows where the cast will land and what kind of water it is. Each habitat has its own realistic species: freshwater ponds (bass, catfish, koi), the lagoon flats (bonefish, permit, tarpon), the reef and coast (snapper, grouper, lionfish) and deep water past the drop-off (tuna, swordfish, blue marlin). Deep water is at the north cliffs by the lighthouse and in the blue hole at the end of the dock. 55 species, each with its own habitat, time of day (dawn, midday, dusk, night), strength and price. A fish stronger than your rod is much harder to land: a big tuna on the Bamboo Rod is close to impossible. When a fish bites, the bobber is pulled under with bubbles and a plop; click to set the hook.
+- **Field Guide** (G, or the Guide button): every species by habitat with where, when, difficulty and price. Uncaught fish show as ???.
+- **A living world:** palms, trees and plants sway in the wind, kelp sways in the swell, coral heads and rock dot the reefs between clear sand patches, small fish school in the shallows and jump now and then, and you leave footprints in the sand. The open ocean now runs about 3,500 studs from the island.
 - **Tackle Shop** next to the dock with five rods, from the Bamboo Rod to the Tidecaller. Better rods have a bigger catch zone, reel faster, respond quicker, cast further and attract rarer fish. There's no way to earn money yet, so use the **+$5,000** test button in Studio.
 - Fast travel buttons on the phase cards, a restaurant waypoint at night, sprint with Shift, and seagulls.
 - Selling and cooking are switched off for now. Fish left in the cooler spoil at the end of the day.
@@ -22,12 +24,15 @@ Roblox doesn't allow custom shaders, so the realistic look comes from its built-
 | --- | --- | --- | --- |
 | Equip rod | 1 | Tap the rod | D-pad |
 | Charge and cast | Hold and release left click | Hold and release on screen | Hold and release R2 |
-| Hook a bite | Click | Tap | R2 |
+| Hook a bite (bobber goes under) | Click | Tap | R2 |
+| Field guide | G | Guide button | |
 | Reel | Hold left click | Hold screen | Hold R2 or A |
 | Sprint | Hold Shift | | Click left stick |
 | Customize restaurant | Walk to the Customize board, hold E | Tap the prompt | Hold X |
 
-Aim the cast by turning the camera toward open water.
+Aim the cast with the cursor (or where you touch). The marker shows where it lands.
+
+Sounds use the ones built into Roblox so they always load. Swap in better ones from the Creator Store by pasting their ids into `src/shared/Sounds.luau`.
 
 ## Set up in Roblox Studio (one time)
 
@@ -48,7 +53,7 @@ Generating the island every time you press Play is slow. Bake it into your place
    `require(game.ServerScriptService.Server.World.WorldBuilder).Bake()`
 3. Wait for "Island baked" in the Output window, then **save the place**.
 
-Now Play starts instantly, and you can hand-edit the terrain and trees in Studio. If a future update changes the island, it will regenerate once; bake again to keep it. (The fishing update changed the seabed, so bake again after pulling it.)
+Now Play starts instantly, and you can hand-edit the terrain and trees in Studio. If a future update changes the island, it will regenerate once; bake again to keep it. (Updates that change the island or seabed need a fresh bake after pulling.)
 
 ## Studio testing panel
 

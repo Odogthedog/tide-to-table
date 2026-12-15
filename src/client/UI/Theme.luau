@@ -64,6 +64,17 @@ function Theme.panel(props): Frame
 	return f
 end
 
+-- A soft dark outline so text reads over sky, sand or water without a box.
+function Theme.textShadow(label: TextLabel)
+	local s = Instance.new("UIStroke")
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	s.Color = Color3.fromRGB(0, 0, 0)
+	s.Thickness = 1.2
+	s.Transparency = 0.55
+	s.Parent = label
+	return s
+end
+
 -- A rounded text button.
 function Theme.button(props): TextButton
 	local b = Instance.new("TextButton")

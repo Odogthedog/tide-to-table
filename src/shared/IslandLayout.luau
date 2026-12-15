@@ -6,9 +6,9 @@
 
 local IslandLayout = {}
 
-IslandLayout.Version = 3 -- bump to force the terrain to regenerate
+IslandLayout.Version = 4 -- bump to force the terrain to regenerate
 IslandLayout.SeaLevel = 0
-IslandLayout.Extent = 720 -- the generated square runs from -Extent to +Extent
+IslandLayout.Extent = 960 -- the detailed seabed runs from -Extent to +Extent; open ocean continues past it
 IslandLayout.Rx = 430 -- east-west radius of the island
 IslandLayout.Rz = 330 -- north-south radius
 
@@ -115,10 +115,13 @@ do
 	IslandLayout.Dock = {
 		start = start,
 		direction = dir,
-		length = 110,
+		length = 150,
 		cframe = CFrame.lookAt(Vector3.new(start.X, 0, start.Z), Vector3.new(start.X, 0, start.Z) + dir),
 	}
 	IslandLayout.DockPad = { position = coastPoint(DOCK_THETA, -24), radius = 18, height = 3 }
+	-- A blue hole under the end of the dock: a sudden drop into deep water,
+	-- so deep-sea fish can be caught from the dock.
+	IslandLayout.BlueHole = { position = start + dir * 162, radius = 46, depth = -38 }
 end
 
 -- Lighthouse: rocky north point.
@@ -208,6 +211,15 @@ function IslandLayout.height(x: number, z: number): number
 		end
 	end
 
+	-- The blue hole at the end of the dock.
+	local hole = IslandLayout.BlueHole
+	local hx, hz = x - hole.position.X, z - hole.position.Z
+	local hd = math.sqrt(hx * hx + hz * hz)
+	if hd < hole.radius then
+		local wall = smooth(hole.radius * 0.45, hole.radius, hd)
+		h = math.min(h, lerp(hole.depth, h, wall))
+	end
+
 	-- Flat ground for buildings.
 	h = flatten(h, x, z, IslandLayout.RestaurantPad, IslandLayout.RestaurantPad.height)
 	h = flatten(h, x, z, IslandLayout.DockPad, IslandLayout.DockPad.height)
@@ -229,26 +241,7 @@ function IslandLayout.waterLevel(x: number, z: number, h: number): number?
 		end
 	end
 	if h < IslandLayout.SeaLevel then
-		-- Which kind of water a point is in, for choosing fish.
-function IslandLayout.habitat(x: number, z: number): string
-	for _, pond in IslandLayout.Ponds do
-		local dx, dz = x - pond.x, z - pond.z
-		if dx * dx + dz * dz < (pond.radius + 2) ^ 2 then
-			return "Pond"
-		end
-	end
-	local depth = IslandLayout.SeaLevel - IslandLayout.height(x, z)
-	if depth > 16 then
-		return "Deep"
-	end
-	local theta = math.atan2(z, x)
-	if math.cos(theta) > 0.45 and depth < 12 and IslandLayout.inland(x, z) < 0 then
-		return "Flats"
-	end
-	return "Reef"
-end
-
-return IslandLayout.SeaLevel
+		return IslandLayout.SeaLevel
 	end
 	return nil
 end
@@ -302,6 +295,21 @@ function IslandLayout.isOnPad(x: number, z: number, extra: number): boolean
 		end
 	end
 	return false
+end
+
+-- Open patches of clean white sand on the seabed, kept free of coral,
+-- rocks and kelp so the water looks clear there.
+function IslandLayout.isClearSand(x: number, z: number): boolean
+	return math.noise(x / 95, z / 95, SEED + 9) > 0.18
+end
+
+-- True near the dock's walkway (keeps rocks and kelp out of the way).
+function IslandLayout.nearDock(x: number, z: number, margin: number): boolean
+	local d = IslandLayout.Dock
+	local rel = Vector3.new(x - d.start.X, 0, z - d.start.Z)
+	local along = rel:Dot(d.direction)
+	local across = (rel - d.direction * along).Magnitude
+	return along > -20 and along < d.length + 14 and across < margin
 end
 
 -- Which kind of water a point is in, for choosing fish.

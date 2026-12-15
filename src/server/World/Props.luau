@@ -77,14 +77,19 @@ local function placeVegetation(folder: Folder, rng: Random, yieldEvery: () -> ()
 								Flora.Palm(folder, g, rng, rng:NextNumber(0.9, 1.3))
 							elseif roll < 0.78 then
 								Flora.Log(folder, g, rng)
+							elseif roll < 0.86 and h < 40 then
+								Flora.Banana(folder, g, rng)
 							end
 							-- undergrowth
 							for _ = 1, 2 do
 								local ux, uz = px + rng:NextNumber(-7, 7), pz + rng:NextNumber(-7, 7)
 								if clearOfStructures(ux, uz, 6) then
 									local ug = ground(ux, uz)
-									if rng:NextNumber() < 0.6 then
+									local u = rng:NextNumber()
+									if u < 0.4 then
 										Flora.Fern(folder, ug, rng)
+									elseif u < 0.65 then
+										Flora.Monstera(folder, ug, rng)
 									else
 										Flora.Bush(folder, ug, rng, rng:NextNumber() > 0.8)
 									end
@@ -127,6 +132,18 @@ local function placeBeaches(folder: Folder, rng: Random)
 			local h = Layout.height(x, z)
 			if h > 1.5 then
 				Flora.Palm(folder, Vector3.new(x, h, z), rng)
+			end
+		end
+	end
+	-- Dune grass along the top of the beach.
+	for _ = 1, 260 do
+		local theta = rng:NextNumber(0, math.pi * 2)
+		local r = Layout.coastRadius(theta) * rng:NextNumber(0.9, 0.99)
+		local x, z = math.cos(theta) * r, math.sin(theta) * r
+		if z > -170 and clearOfStructures(x, z, 4) then
+			local h = Layout.height(x, z)
+			if h > 1.4 and h < 9 then
+				Flora.BeachGrass(folder, Vector3.new(x, h, z), rng)
 			end
 		end
 	end
@@ -176,6 +193,66 @@ local function placePonds(folder: Folder, rng: Random)
 		Builder.part(bench, cf * CFrame.new(0, 2.8, 0.75) * CFrame.Angles(math.rad(-12), 0, 0), Vector3.new(6, 1.4, 0.25), WOOD, M.WoodPlanks)
 		for _, sx in { -2.6, 2.6 } do
 			Builder.part(bench, cf * CFrame.new(sx, 0.8, 0), Vector3.new(0.3, 2, 1.4), WOOD_DARK, M.Wood)
+		end
+	end
+end
+
+-- Coral heads, kelp forests, seagrass and open sand under the water.
+local function placeUnderwater(parent: Instance, rng: Random, yieldEvery: () -> ())
+	local folder = Instance.new("Folder")
+	folder.Name = "Underwater"
+	folder.Parent = parent
+	local E = Layout.Extent * 0.92
+	local step = 13
+	for x = -E, E, step do
+		for z = -E, E, step do
+			local px = x + rng:NextNumber(-step * 0.45, step * 0.45)
+			local pz = z + rng:NextNumber(-step * 0.45, step * 0.45)
+			local h = Layout.height(px, pz)
+			if h < -2 and h > -40 and Layout.waterLevel(px, pz, h) == 0 and not Layout.isClearSand(px, pz) and not Layout.nearDock(px, pz, 7) then
+				local habitat = Layout.habitat(px, pz)
+				local depth = -h
+				local g = Vector3.new(px, h, pz)
+				local roll = rng:NextNumber()
+				local coolSide = pz < 60 or px < -100 -- kelp grows on the cooler, exposed north and west
+				if habitat == "Flats" then
+					if roll < 0.08 then
+						Flora.Seagrass(folder, g, rng)
+					elseif roll < 0.11 then
+						Flora.Coral(folder, g, rng, 0.8)
+					end
+				elseif depth < 15 then
+					if roll < 0.34 then
+						Flora.Coral(folder, g, rng)
+					elseif roll < 0.4 then
+						Flora.Seagrass(folder, g, rng)
+					elseif roll < 0.5 and coolSide and depth > 8 then
+						Flora.Kelp(folder, g, rng, 0)
+					end
+				else
+					if roll < 0.3 and coolSide then
+						Flora.Kelp(folder, g, rng, 0)
+					elseif roll < 0.4 then
+						Flora.Coral(folder, g, rng, 1.3)
+					end
+				end
+			end
+		end
+		yieldEvery()
+	end
+	-- A ring of kelp and coral around the rim of the blue hole.
+	local hole = Layout.BlueHole
+	for k = 1, 22 do
+		local a = k / 22 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
+		local r = hole.radius * rng:NextNumber(0.55, 0.85)
+		local px, pz = hole.position.X + math.cos(a) * r, hole.position.Z + math.sin(a) * r
+		if not Layout.nearDock(px, pz, 7) then
+			local g = Vector3.new(px, Layout.height(px, pz), pz)
+			if k % 2 == 0 then
+				Flora.Kelp(folder, g, rng, 0)
+			else
+				Flora.Coral(folder, g, rng, 1.2)
+			end
 		end
 	end
 end
@@ -438,6 +515,9 @@ function Props.Build(parent: Instance, onProgress: ((number) -> ())?)
 	end)
 	placeBeaches(folder, rng)
 	placePonds(folder, rng)
+	placeUnderwater(parent, rng, function()
+		task.wait()
+	end)
 
 	local structures = Instance.new("Folder")
 	structures.Name = "Structures"

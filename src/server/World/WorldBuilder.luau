@@ -103,6 +103,7 @@ local function buildAll(force: boolean): ProximityPrompt
 
 	buildLighting()
 	TerrainGenerator.ApplyLook()
+	workspace.GlobalWind = Vector3.new(9, 0, 5) -- moves grass, clouds and particles
 
 	if force or not TerrainGenerator.IsBaked() then
 		setProgress("Shaping the island", 0)

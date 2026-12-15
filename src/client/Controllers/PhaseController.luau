@@ -14,6 +14,7 @@ local Remotes = require(Shared.Remotes)
 local UI = script.Parent.Parent.UI
 local Theme = require(UI.Theme)
 local PhaseCard = require(UI.PhaseCard)
+local FieldGuide = require(UI.FieldGuide)
 
 local PhaseController = {}
 
@@ -61,68 +62,75 @@ local function coolerText(): string
 	return string.format("%d/%d", #snapshot.cooler, snapshot.coolerSlots)
 end
 
+-- A small clock tucked under the money in the top-right corner:
+-- "● CATCH  10:35 AM", the day underneath, and a hairline of phase progress.
 local function buildPill()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Clock"
 	gui.ResetOnSpawn = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	pill = Theme.panel({
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 12),
-		Size = UDim2.fromOffset(300, 54),
-		Parent = gui,
-	})
-	Theme.corner(pill, 16)
+	pill = Instance.new("Frame")
+	pill.BackgroundTransparency = 1
+	pill.AnchorPoint = Vector2.new(1, 0)
+	pill.Position = UDim2.new(1, -18, 0, 58)
+	pill.Size = UDim2.fromOffset(180, 40)
+	pill.Parent = gui
+
+	timeLabel = Instance.new("TextLabel")
+	timeLabel.BackgroundTransparency = 1
+	timeLabel.AnchorPoint = Vector2.new(1, 0)
+	timeLabel.Position = UDim2.new(1, 0, 0, 0)
+	timeLabel.Size = UDim2.fromOffset(80, 18)
+	timeLabel.FontFace = Theme.SemiBold
+	timeLabel.TextSize = 15
+	timeLabel.TextColor3 = Theme.Colors.Text
+	timeLabel.TextXAlignment = Enum.TextXAlignment.Right
+	timeLabel.Text = "6:00 AM"
+	timeLabel.Parent = pill
+	Theme.textShadow(timeLabel)
+
+	phaseLabel = Instance.new("TextLabel")
+	phaseLabel.BackgroundTransparency = 1
+	phaseLabel.AnchorPoint = Vector2.new(1, 0)
+	phaseLabel.Position = UDim2.new(1, -86, 0, 0)
+	phaseLabel.Size = UDim2.fromOffset(70, 18)
+	phaseLabel.FontFace = Theme.Bold
+	phaseLabel.TextSize = 13
+	phaseLabel.TextColor3 = Theme.Colors.Text
+	phaseLabel.TextXAlignment = Enum.TextXAlignment.Right
+	phaseLabel.Text = "CATCH"
+	phaseLabel.Parent = pill
+	Theme.textShadow(phaseLabel)
 
 	dot = Instance.new("Frame")
-	dot.Position = UDim2.fromOffset(16, 15)
-	dot.Size = UDim2.fromOffset(10, 10)
+	dot.AnchorPoint = Vector2.new(1, 0.5)
+	dot.Position = UDim2.new(1, -86 - 70 - 2, 0, 9)
+	dot.Size = UDim2.fromOffset(7, 7)
 	dot.BackgroundColor3 = SUN
 	dot.BorderSizePixel = 0
 	dot.Parent = pill
 	Theme.corner(dot, 99)
 
-	phaseLabel = Instance.new("TextLabel")
-	phaseLabel.BackgroundTransparency = 1
-	phaseLabel.Position = UDim2.fromOffset(34, 8)
-	phaseLabel.Size = UDim2.fromOffset(120, 24)
-	phaseLabel.FontFace = Theme.Bold
-	phaseLabel.TextSize = 17
-	phaseLabel.TextColor3 = Theme.Colors.Text
-	phaseLabel.TextXAlignment = Enum.TextXAlignment.Left
-	phaseLabel.Text = "CATCH"
-	phaseLabel.Parent = pill
-
-	timeLabel = Instance.new("TextLabel")
-	timeLabel.BackgroundTransparency = 1
-	timeLabel.AnchorPoint = Vector2.new(1, 0)
-	timeLabel.Position = UDim2.new(1, -16, 0, 8)
-	timeLabel.Size = UDim2.fromOffset(110, 24)
-	timeLabel.FontFace = Theme.SemiBold
-	timeLabel.TextSize = 17
-	timeLabel.TextColor3 = Theme.Colors.Text
-	timeLabel.TextXAlignment = Enum.TextXAlignment.Right
-	timeLabel.Text = "6:00 AM"
-	timeLabel.Parent = pill
-
 	dayLabel = Instance.new("TextLabel")
 	dayLabel.BackgroundTransparency = 1
-	dayLabel.Position = UDim2.fromOffset(34, 28)
-	dayLabel.Size = UDim2.fromOffset(200, 16)
+	dayLabel.AnchorPoint = Vector2.new(1, 0)
+	dayLabel.Position = UDim2.new(1, 0, 0, 19)
+	dayLabel.Size = UDim2.fromOffset(180, 14)
 	dayLabel.FontFace = Theme.Body
-	dayLabel.TextSize = 13
+	dayLabel.TextSize = 12
 	dayLabel.TextColor3 = Theme.Colors.SubText
-	dayLabel.TextXAlignment = Enum.TextXAlignment.Left
+	dayLabel.TextXAlignment = Enum.TextXAlignment.Right
 	dayLabel.Text = "Day 1"
 	dayLabel.Parent = pill
+	Theme.textShadow(dayLabel)
 
 	local track = Instance.new("Frame")
-	track.AnchorPoint = Vector2.new(0.5, 1)
-	track.Position = UDim2.new(0.5, 0, 1, -6)
-	track.Size = UDim2.new(1, -32, 0, 2)
+	track.AnchorPoint = Vector2.new(1, 0)
+	track.Position = UDim2.new(1, 0, 0, 36)
+	track.Size = UDim2.fromOffset(110, 2)
 	track.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	track.BackgroundTransparency = 0.85
+	track.BackgroundTransparency = 0.8
 	track.BorderSizePixel = 0
 	track.Parent = pill
 	progressFill = Instance.new("Frame")
@@ -130,6 +138,19 @@ local function buildPill()
 	progressFill.BackgroundColor3 = SUN
 	progressFill.BorderSizePixel = 0
 	progressFill.Parent = track
+
+	-- Field guide button (also the G key).
+	local guide = Theme.button({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -18, 0, 104),
+		Size = UDim2.fromOffset(86, 24),
+		Text = "Guide  ·  G",
+		TextSize = 13,
+		BackgroundTransparency = 0.8,
+		TextColor3 = Theme.Colors.Text,
+		Parent = gui,
+	})
+	guide.Activated:Connect(FieldGuide.Toggle)
 end
 
 local function buildWaypoint()
@@ -245,8 +266,9 @@ local function buildDevPanel()
 	gui.ResetOnSpawn = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local panel = Theme.panel({
-		Position = UDim2.new(0, 12, 0.5, -100),
-		Size = UDim2.fromOffset(150, 252),
+		Position = UDim2.new(0, 12, 0.5, -90),
+		Size = UDim2.fromOffset(124, 214),
+		BackgroundTransparency = 0.5,
 		Parent = gui,
 	})
 	local layout = Instance.new("UIListLayout")
@@ -260,16 +282,16 @@ local function buildDevPanel()
 	local title = Instance.new("TextLabel")
 	title.BackgroundTransparency = 1
 	title.Size = UDim2.new(1, 0, 0, 18)
-	title.Text = "STUDIO TESTING"
+	title.Text = "STUDIO ONLY"
 	title.FontFace = Theme.SemiBold
 	title.TextSize = 12
 	title.TextColor3 = Theme.Colors.SubText
 	title.Parent = panel
 	local function add(text: string, command: string, arg: any)
 		local b = Theme.button({
-			Size = UDim2.fromOffset(126, 32),
+			Size = UDim2.fromOffset(104, 28),
 			Text = text,
-			TextSize = 15,
+			TextSize = 13,
 			Parent = panel,
 		})
 		b.Activated:Connect(function()

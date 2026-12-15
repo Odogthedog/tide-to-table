@@ -17,7 +17,6 @@ local coolerLabel: TextLabel
 local hintLabel: TextLabel
 local toastHolder: Frame
 local catchCard: Frame
-local biteLabel: TextLabel
 local powerFrame: Frame
 local powerFill: Frame
 
@@ -45,59 +44,74 @@ function Hud.Build()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Top-right stats.
-	local stats = Theme.panel({
-		Name = "Stats",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, 12),
-		Size = UDim2.fromOffset(210, 86),
-		Parent = gui,
-	})
+	-- Top-right: money and cooler as plain text, no box. The clock sits
+	-- under it (PhaseController), so everything stays in one corner.
+	local stats = Instance.new("Frame")
+	stats.Name = "Stats"
+	stats.BackgroundTransparency = 1
+	stats.AnchorPoint = Vector2.new(1, 0)
+	stats.Position = UDim2.new(1, -18, 0, 8)
+	stats.Size = UDim2.fromOffset(220, 48)
+	stats.Parent = gui
 	moneyLabel = Theme.label({
 		Name = "Money",
-		Position = UDim2.fromOffset(14, 8),
-		Size = UDim2.new(1, -28, 0, 40),
+		Size = UDim2.new(1, 0, 0, 28),
 		Text = "$0",
+		TextScaled = false,
+		TextSize = 26,
 		TextColor3 = Theme.Colors.Money,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = stats,
 	})
+	Theme.textShadow(moneyLabel)
 	coolerLabel = Theme.label({
 		Name = "Cooler",
-		Position = UDim2.fromOffset(14, 50),
-		Size = UDim2.new(1, -28, 0, 26),
+		Position = UDim2.fromOffset(0, 28),
+		Size = UDim2.new(1, 0, 0, 18),
 		Text = "Cooler 0/10",
+		TextScaled = false,
+		TextSize = 14,
+		FontFace = Theme.SemiBold,
 		TextColor3 = Theme.Colors.SubText,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = stats,
 	})
+	Theme.textShadow(coolerLabel)
 
-	-- Bottom hint.
+	-- Bottom hint, small and quiet, above the hotbar.
 	hintLabel = Theme.label({
 		Name = "Hint",
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -110),
-		Size = UDim2.fromOffset(520, 30),
+		Position = UDim2.new(0.5, 0, 1, -96),
+		Size = UDim2.fromOffset(520, 20),
 		Text = "",
+		TextScaled = false,
+		TextSize = 15,
+		FontFace = Theme.SemiBold,
+		TextTransparency = 0.15,
 		Parent = gui,
 	})
+	Theme.textShadow(hintLabel)
 
-	-- Cast power bar.
-	powerFrame = Theme.panel({
-		Name = "Power",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -150),
-		Size = UDim2.fromOffset(300, 26),
-		Visible = false,
-		Parent = gui,
-	})
+	-- Cast power: a thin line.
+	powerFrame = Instance.new("Frame")
+	powerFrame.Name = "Power"
+	powerFrame.AnchorPoint = Vector2.new(0.5, 1)
+	powerFrame.Position = UDim2.new(0.5, 0, 1, -124)
+	powerFrame.Size = UDim2.fromOffset(220, 6)
+	powerFrame.BackgroundColor3 = Color3.fromRGB(10, 14, 20)
+	powerFrame.BackgroundTransparency = 0.5
+	powerFrame.BorderSizePixel = 0
+	powerFrame.Visible = false
+	powerFrame.Parent = gui
+	Theme.corner(powerFrame, 3)
 	powerFill = Instance.new("Frame")
 	powerFill.Name = "Fill"
 	powerFill.BorderSizePixel = 0
 	powerFill.Size = UDim2.fromScale(0, 1)
 	powerFill.BackgroundColor3 = Color3.new(1, 1, 1)
 	powerFill.Parent = powerFrame
-	Theme.corner(powerFill)
+	Theme.corner(powerFill, 3)
 	local gradient = Instance.new("UIGradient")
 	gradient.Color = ColorSequence.new({
 		ColorSequenceKeypoint.new(0, Color3.fromRGB(120, 200, 255)),
@@ -106,25 +120,13 @@ function Hud.Build()
 	})
 	gradient.Parent = powerFill
 
-	-- Bite alert.
-	biteLabel = Theme.label({
-		Name = "Bite",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.38),
-		Size = UDim2.fromOffset(420, 90),
-		Text = "",
-		TextColor3 = Theme.Colors.Warning,
-		Visible = false,
-		Parent = gui,
-	})
-
 	-- Toasts stack under the stats panel.
 	toastHolder = Instance.new("Frame")
 	toastHolder.Name = "Toasts"
 	toastHolder.BackgroundTransparency = 1
 	toastHolder.AnchorPoint = Vector2.new(0.5, 0)
-	toastHolder.Position = UDim2.new(0.5, 0, 0, 84)
-	toastHolder.Size = UDim2.fromOffset(460, 200)
+	toastHolder.Position = UDim2.new(0.5, 0, 0, 10)
+	toastHolder.Size = UDim2.fromOffset(460, 160)
 	toastHolder.Parent = gui
 	local layout = Instance.new("UIListLayout")
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -137,8 +139,8 @@ function Hud.Build()
 	catchCard.Name = "CatchFeed"
 	catchCard.BackgroundTransparency = 1
 	catchCard.AnchorPoint = Vector2.new(0.5, 0)
-	catchCard.Position = UDim2.fromScale(0.5, 0.6)
-	catchCard.Size = UDim2.fromOffset(440, 170)
+	catchCard.Position = UDim2.fromScale(0.5, 0.64)
+	catchCard.Size = UDim2.fromOffset(400, 150)
 	catchCard.Parent = gui
 	local feedLayout = Instance.new("UIListLayout")
 	feedLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -181,15 +183,6 @@ function Hud.SetPower(alpha: number)
 	powerFill.Size = UDim2.fromScale(math.clamp(alpha, 0.02, 1), 1)
 end
 
-function Hud.ShowBite(visible: boolean)
-	biteLabel.Visible = visible
-	if visible then
-		biteLabel.Text = Hud.IsTouch() and "! TAP TO HOOK !" or "! CLICK TO HOOK !"
-		biteLabel.Size = UDim2.fromOffset(300, 60)
-		TweenService:Create(biteLabel, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(440, 90) }):Play()
-	end
-end
-
 local KIND_COLORS = {
 	info = Theme.Colors.Text,
 	warning = Theme.Colors.Warning,
@@ -199,20 +192,29 @@ local KIND_COLORS = {
 
 function Hud.Toast(text: string, kind: string?)
 	local toast = Theme.panel({
-		Size = UDim2.fromOffset(440, 40),
+		Size = UDim2.fromOffset(0, 30),
+		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		Parent = toastHolder,
 	})
+	Theme.corner(toast, 15)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 14)
+	pad.PaddingRight = UDim.new(0, 14)
+	pad.Parent = toast
 	local label = Theme.label({
-		Position = UDim2.fromOffset(12, 6),
-		Size = UDim2.new(1, -24, 1, -12),
+		Size = UDim2.fromScale(0, 1),
+		AutomaticSize = Enum.AutomaticSize.X,
+		TextScaled = false,
+		TextSize = 15,
+		FontFace = Theme.SemiBold,
 		Text = text,
 		TextColor3 = KIND_COLORS[kind or "info"] or Theme.Colors.Text,
 		TextTransparency = 1,
 		Parent = toast,
 	})
 	local fadeIn = TweenInfo.new(0.2)
-	TweenService:Create(toast, fadeIn, { BackgroundTransparency = 0.15 }):Play()
+	TweenService:Create(toast, fadeIn, { BackgroundTransparency = 0.3 }):Play()
 	TweenService:Create(label, fadeIn, { TextTransparency = 0 }):Play()
 	task.delay(3, function()
 		local fadeOut = TweenInfo.new(0.4)
@@ -244,7 +246,7 @@ function Hud.ShowCatch(info)
 
 	local row = Instance.new("Frame")
 	row.LayoutOrder = feedOrder
-	row.Size = UDim2.fromOffset(420, 50)
+	row.Size = UDim2.fromOffset(380, 46)
 	row.BackgroundColor3 = Color3.fromRGB(10, 14, 20)
 	row.BackgroundTransparency = 1
 	row.BorderSizePixel = 0
@@ -280,22 +282,13 @@ function Hud.ShowCatch(info)
 		return l
 	end
 
-	local tag = info.stored and "CAUGHT" or "RELEASED"
+	local tag = (not info.stored) and "RELEASED" or (info.isNew and "NEW" or "CAUGHT")
 	local labels = {
 		label(tag, 16, 7, 80, 18, 14, Theme.Bold, color),
 		label(string.upper(info.name), 16 + (#tag * 9) + 8, 6, 250, 20, 17, Theme.Bold, Theme.Colors.Text),
-		label(string.format("%s  ·  %.2f kg  ·  %s", info.rarity, info.weight, HABITAT_NAMES[info.habitat] or ""), 16, 27, 300, 16, 13, Theme.Body, Theme.Colors.SubText),
-		label("+" .. formatMoney(info.value), 300, 0, 104, 50, 20, Theme.Bold, Theme.Colors.Money, Enum.TextXAlignment.Right),
+		label(string.format("%s  ·  %.2f kg  ·  %s  ·  %s", info.rarity, info.weight, HABITAT_NAMES[info.habitat] or "", string.rep("★", info.stars or 1)), 16, 25, 280, 16, 12, Theme.Body, Theme.Colors.SubText),
+		label("+" .. formatMoney(info.value), 270, 0, 96, 46, 19, Theme.Bold, Theme.Colors.Money, Enum.TextXAlignment.Right),
 	}
-	if info.isNew then
-		local newTag = label("NEW", 300, 6, 40, 16, 12, Theme.Bold, Color3.fromRGB(14, 20, 28), Enum.TextXAlignment.Center)
-		newTag.Position = UDim2.fromOffset(250, 29)
-		newTag.BackgroundColor3 = color
-		newTag:SetAttribute("Badge", true)
-		Theme.corner(newTag, 4)
-		table.insert(labels, newTag)
-	end
-
 	-- slide up and punch in
 	local scale = Instance.new("UIScale")
 	scale.Scale = 1.15
@@ -313,7 +306,7 @@ function Hud.ShowCatch(info)
 
 	task.delay(3.6, function()
 		local out = TweenInfo.new(0.35, Enum.EasingStyle.Quad)
-		TweenService:Create(row, out, { BackgroundTransparency = 1, Size = UDim2.fromOffset(420, 0) }):Play()
+		TweenService:Create(row, out, { BackgroundTransparency = 1, Size = UDim2.fromOffset(380, 0) }):Play()
 		TweenService:Create(stripe, out, { BackgroundTransparency = 1 }):Play()
 		for _, l in labels do
 			TweenService:Create(l, out, { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
