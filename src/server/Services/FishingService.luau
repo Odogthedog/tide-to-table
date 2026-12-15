@@ -245,7 +245,7 @@ local function onCast(player: Player, target: any)
 	cleanup(player)
 
 	if #data.cooler >= Config.CoolerSlots then
-		notify(player, "Your cooler is full! Sell your catch at the Fish Market.", "warning")
+		notify(player, "Your cooler is full. It empties at the end of the day.", "warning")
 		Remotes.FishingState:FireClient(player, "reset")
 		return
 	end
@@ -398,6 +398,7 @@ local function onReelResult(player: Player, success: any)
 	local weight, value = FishData.rollSize(fish, rng)
 	local stored = DataService.AddToCooler(player, { id = fish.id, weight = weight, value = value })
 	local isNew = DataService.RecordCatch(player, fish.id, weight)
+	DataService.RecordDaily(player, fish.name, weight, value)
 
 	if session.bobber then
 		splash(session.bobber.Position, 1)

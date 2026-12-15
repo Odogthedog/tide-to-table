@@ -12,6 +12,7 @@ local Remotes = require(Shared.Remotes)
 local DataService = {}
 
 local profiles: { [Player]: any } = {}
+local daily: { [Player]: any } = {} -- today's catches, not saved
 local canSave: { [Player]: boolean } = {}
 
 local store
@@ -32,6 +33,11 @@ local function defaultData()
 		cooler = {}, -- { { id, weight, value } }
 		journal = {}, -- [fishId] = { caught = n, heaviest = kg }
 		stats = { totalCaught = 0, totalEarned = 0 },
+		day = 1,
+		restaurant = {
+			tier = 1,
+			colors = table.clone(Config.Restaurant.DefaultColors),
+		},
 	}
 end
 
@@ -45,6 +51,16 @@ local function reconcile(data)
 	for key, value in template.stats do
 		if data.stats[key] == nil then
 			data.stats[key] = value
+		end
+	end
+	for key, value in template.restaurant do
+		if data.restaurant[key] == nil then
+			data.restaurant[key] = value
+		end
+	end
+	for key, value in template.restaurant.colors do
+		if data.restaurant.colors[key] == nil then
+			data.restaurant.colors[key] = value
 		end
 	end
 	if not Config.Rods[data.rod] then
@@ -82,6 +98,8 @@ function DataService.Snapshot(player: Player)
 		coolerSlots = Config.CoolerSlots,
 		journal = data.journal,
 		stats = data.stats,
+		day = data.day,
+		restaurant = data.restaurant,
 	}
 end
 
@@ -146,6 +164,25 @@ function DataService.RecordCatch(player: Player, fishId: string, weight: number)
 	page.heaviest = math.max(page.heaviest, weight)
 	data.stats.totalCaught += 1
 	return isNew
+end
+
+-- Counts a catch toward today's summary.
+function DataService.RecordDaily(player: Player, name: string, weight: number, value: number)
+	local today = daily[player]
+	if not today then
+		today = { caught = 0, best = nil }
+		daily[player] = today
+	end
+	today.caught += 1
+	if not today.best or value > today.best.value then
+		today.best = { name = name, weight = weight, value = value }
+	end
+end
+
+function DataService.TakeDaily(player: Player)
+	local today = daily[player] or { caught = 0, best = nil }
+	daily[player] = nil
+	return today
 end
 
 function DataService.TakeCooler(player: Player)
@@ -215,6 +252,7 @@ function DataService.Start()
 		save(player)
 		profiles[player] = nil
 		canSave[player] = nil
+		daily[player] = nil
 	end)
 
 	game:BindToClose(function()

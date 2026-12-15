@@ -2,12 +2,15 @@
 
 local Theme = {}
 
-Theme.Font = Enum.Font.FredokaOne
-Theme.BodyFont = Enum.Font.GothamMedium
+local FAMILY = "rbxasset://fonts/families/BuilderSans.json"
+Theme.Bold = Font.new(FAMILY, Enum.FontWeight.Bold)
+Theme.SemiBold = Font.new(FAMILY, Enum.FontWeight.SemiBold)
+Theme.Body = Font.new(FAMILY, Enum.FontWeight.Medium)
+Theme.Light = Font.new(FAMILY, Enum.FontWeight.Light)
 
 Theme.Colors = {
-	Panel = Color3.fromRGB(18, 42, 66),
-	PanelLight = Color3.fromRGB(32, 68, 100),
+	Panel = Color3.fromRGB(14, 20, 28),
+	PanelLight = Color3.fromRGB(32, 40, 52),
 	Stroke = Color3.fromRGB(255, 255, 255),
 	Text = Color3.fromRGB(255, 255, 255),
 	SubText = Color3.fromRGB(190, 215, 235),
@@ -39,32 +42,42 @@ end
 function Theme.label(props): TextLabel
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
-	l.Font = Theme.Font
+	l.FontFace = Theme.Bold
 	l.TextColor3 = Theme.Colors.Text
 	l.TextScaled = true
 	for key, value in props do
 		(l :: any)[key] = value
 	end
-	local textStroke = Instance.new("UIStroke")
-	textStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	textStroke.Thickness = 1.5
-	textStroke.Transparency = 0.5
-	textStroke.Color = Color3.fromRGB(0, 20, 40)
-	textStroke.Parent = l
 	return l
 end
 
 function Theme.panel(props): Frame
 	local f = Instance.new("Frame")
 	f.BackgroundColor3 = Theme.Colors.Panel
-	f.BackgroundTransparency = 0.15
+	f.BackgroundTransparency = 0.25
 	f.BorderSizePixel = 0
 	for key, value in props do
 		(f :: any)[key] = value
 	end
 	Theme.corner(f)
-	Theme.stroke(f)
+	Theme.stroke(f, 1, 0.85)
 	return f
+end
+
+-- A rounded text button.
+function Theme.button(props): TextButton
+	local b = Instance.new("TextButton")
+	b.AutoButtonColor = true
+	b.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	b.TextColor3 = Color3.fromRGB(14, 20, 28)
+	b.FontFace = Theme.SemiBold
+	b.TextSize = 18
+	b.BorderSizePixel = 0
+	for key, value in props do
+		(b :: any)[key] = value
+	end
+	Theme.corner(b, 999)
+	return b
 end
 
 return Theme

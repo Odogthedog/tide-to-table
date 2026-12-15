@@ -128,7 +128,7 @@ local function build()
 		Position = UDim2.new(0, 8, 1, -46),
 		Size = UDim2.new(1, -16, 0, 36),
 		Text = "Hold to reel up",
-		Font = Theme.BodyFont,
+		FontFace = Theme.Body,
 		TextColor3 = Theme.Colors.SubText,
 		Parent = root,
 	})

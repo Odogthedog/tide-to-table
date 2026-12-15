@@ -32,4 +32,68 @@ Config.Fishing = {
 
 Config.WaterLevel = 0 -- Y of the sea surface
 
+-- One in-game day = a Catch phase (daylight, fishing) then a Cook phase (night, restaurant).
+Config.Day = {
+	CatchSeconds = 600, -- 6:00 AM to 6:00 PM
+	CookSeconds = 360, -- 6:00 PM to 1:00 AM
+	SummarySeconds = 10, -- end-of-day card before the next morning
+	CatchStartClock = 6,
+	CatchEndClock = 18,
+	CookEndClock = 25, -- 1:00 AM the next day
+}
+
+Config.TravelCooldown = 5
+
+-- The restaurant: three building tiers and the colours players can pick.
+Config.Restaurant = {
+	Tiers = {
+		{ id = 1, name = "The Salty Shack", short = "Shack", price = 0, blurb = "A hand-built beach shack with a serving window." },
+		{ id = 2, name = "Salty's Beach Grill", short = "Beach Grill", price = 15000, blurb = "A real building with a deck, bar and full kitchen." },
+		{ id = 3, name = "Salty's Seafood House", short = "Seafood House", price = 120000, blurb = "Glass-front dining room and a pier over the water." },
+	},
+	Palettes = {
+		Walls = {
+			{ id = "Driftwood", name = "Driftwood", color = Color3.fromRGB(196, 178, 150) },
+			{ id = "Seafoam", name = "Seafoam", color = Color3.fromRGB(150, 205, 190) },
+			{ id = "Sky", name = "Sky", color = Color3.fromRGB(150, 195, 230) },
+			{ id = "Coral", name = "Coral", color = Color3.fromRGB(235, 150, 130) },
+			{ id = "Butter", name = "Butter", color = Color3.fromRGB(240, 220, 150) },
+			{ id = "Chalk", name = "Chalk", color = Color3.fromRGB(240, 238, 230) },
+			{ id = "Charcoal", name = "Charcoal", color = Color3.fromRGB(70, 74, 80) },
+		},
+		Trim = {
+			{ id = "White", name = "White", color = Color3.fromRGB(245, 245, 240) },
+			{ id = "Natural", name = "Natural Wood", color = Color3.fromRGB(160, 115, 75) },
+			{ id = "Navy", name = "Navy", color = Color3.fromRGB(40, 60, 95) },
+			{ id = "Black", name = "Black", color = Color3.fromRGB(35, 35, 38) },
+			{ id = "Teal", name = "Teal", color = Color3.fromRGB(30, 120, 125) },
+		},
+		Roof = {
+			{ id = "RustTin", name = "Rusty Tin", color = Color3.fromRGB(150, 95, 70) },
+			{ id = "SilverTin", name = "Silver Tin", color = Color3.fromRGB(170, 175, 180) },
+			{ id = "Teal", name = "Teal", color = Color3.fromRGB(45, 125, 130) },
+			{ id = "Slate", name = "Slate", color = Color3.fromRGB(75, 80, 90) },
+			{ id = "Terracotta", name = "Terracotta", color = Color3.fromRGB(185, 100, 70) },
+		},
+		Accent = {
+			{ id = "Coral", name = "Coral", color = Color3.fromRGB(240, 100, 85) },
+			{ id = "Sunshine", name = "Sunshine", color = Color3.fromRGB(250, 200, 60) },
+			{ id = "Lagoon", name = "Lagoon", color = Color3.fromRGB(40, 170, 190) },
+			{ id = "Palm", name = "Palm", color = Color3.fromRGB(90, 170, 90) },
+			{ id = "Hibiscus", name = "Hibiscus", color = Color3.fromRGB(230, 90, 150) },
+		},
+	},
+	DefaultColors = { Walls = "Driftwood", Trim = "White", Roof = "RustTin", Accent = "Coral" },
+}
+
+function Config.paletteColor(category: string, id: string): Color3
+	local palette = Config.Restaurant.Palettes[category]
+	for _, option in palette do
+		if option.id == id then
+			return option.color
+		end
+	end
+	return palette[1].color
+end
+
 return Config

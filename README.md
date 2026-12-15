@@ -3,15 +3,17 @@
 A Roblox game: catch sea life by day, run a seafood business by night.
 Design doc: https://claude.ai/artifact/T5ogMNHe1C1PAZJkY45cix
 
-## Phase 1: fishing core (this version)
+## What's in this version
 
-- A test island built from code: sea, beach, grass, rocks, palm trees, a dock with lanterns, and a Fish Market stall.
-- High-quality lighting: Future lighting, atmosphere, bloom, sun rays, colour grading, clouds.
-- A bamboo fishing rod given to every player.
-- Fishing: hold to charge a cast (timing the power bar matters), wait for a bite, click fast to hook, then win the reel minigame.
-- 8 species across 5 rarities, each with its own size range, price and fight style.
-- A 10-slot cooler. Sell everything at the Fish Market for money.
-- Money, cooler and a catch journal save between sessions.
+- **A big handcrafted-feeling island**, generated from code (`src/shared/IslandLayout.luau`): a rocky mountain, jungle forests with giant kapok trees, open meadows with flowers, two ponds with reeds and lily pads, beaches lined with palms, low cliffs and a lighthouse on the north point, a shallow turquoise lagoon with sandbars in the east, and deep water offshore.
+- **Catch and Cook day cycle.** Catch runs 6 AM to 6 PM (10 minutes). Cook runs 6 PM to 1 AM (6 minutes). Then an end-of-day summary and a new morning. Minimal cards introduce each phase, and a clock sits at the top of the screen.
+- **Realistic lighting.** Future lighting, an atmosphere and colour grade that shift through sunrise, noon, golden hour, sunset, blue hour and night, plus bloom, sun rays, depth of field, animated grass and stars. Lamps, string lights and torches switch on at dusk.
+- **A life-size restaurant on the southeast coast** in three tiers: The Salty Shack, Salty's Beach Grill and Salty's Seafood House. Walk up to the Customize board to change wall, trim, roof and accent colours.
+- **Fishing** from Phase 1 still works anywhere there's water, including the ponds.
+- Fast travel buttons on the phase cards, a restaurant waypoint at night, sprint with Shift, and seagulls.
+- Selling and cooking are switched off for now. Fish left in the cooler spoil at the end of the day.
+
+Roblox doesn't allow custom shaders, so the realistic look comes from its built-in lighting, materials and post effects.
 
 ## Controls
 
@@ -21,7 +23,8 @@ Design doc: https://claude.ai/artifact/T5ogMNHe1C1PAZJkY45cix
 | Charge and cast | Hold and release left click | Hold and release on screen | Hold and release R2 |
 | Hook a bite | Click | Tap | R2 |
 | Reel | Hold left click | Hold screen | Hold R2 or A |
-| Sell | Walk to the Fish Market, hold E | Tap the prompt | Hold X |
+| Sprint | Hold Shift | | Click left stick |
+| Customize restaurant | Walk to the Customize board, hold E | Tap the prompt | Hold X |
 
 Aim the cast by turning the camera toward open water.
 
@@ -33,7 +36,22 @@ Aim the cast by turning the camera toward open water.
 4. In this folder, run `rojo serve`.
 5. In Studio, open the Rojo plugin and click **Connect**. The scripts appear in ServerScriptService, StarterPlayerScripts and ReplicatedStorage.
 6. Turn on saving: **Home > Game Settings > Security > Enable Studio Access to API Services** (the place must be published to Roblox first: File > Publish to Roblox).
-7. Press **Play**. The island is generated when the game starts, and the default baseplate is removed automatically.
+7. Press **Play**. The first time, the island takes a few seconds to generate behind a loading screen.
+
+## Bake the island (recommended)
+
+Generating the island every time you press Play is slow. Bake it into your place once:
+
+1. Make sure Rojo is connected and you are **not** playing.
+2. Open **View > Command Bar** and run:
+   `require(game.ServerScriptService.Server.World.WorldBuilder).Bake()`
+3. Wait for "Island baked" in the Output window, then **save the place**.
+
+Now Play starts instantly, and you can hand-edit the terrain and trees in Studio. If a future update changes the island, it will regenerate once; bake again to keep it.
+
+## Studio testing panel
+
+When you play in Studio, a small panel on the left lets you skip to the next phase and switch the restaurant between Shack, Beach Grill and Seafood House. It never shows in the published game.
 
 From now on, any change pulled from GitHub shows up live in Studio while `rojo serve` is running.
 
@@ -41,19 +59,23 @@ From now on, any change pulled from GitHub shows up live in Studio while `rojo s
 
 ```
 src/
-  shared/       ReplicatedStorage.Shared: Config, FishData, Remotes
+  shared/       ReplicatedStorage.Shared: Config, FishData, IslandLayout, Remotes
   server/       ServerScriptService.Server
-    Services/   DataService (saving), FishingService, ShopService
-    World/      WorldBuilder (the Phase 1 test island)
+    Services/   DataService (saving), FishingService, DayCycleService,
+                RestaurantService, TravelService
+    World/      WorldBuilder, TerrainGenerator, Props, Flora,
+                RestaurantBuilder, Builder (part helpers)
   client/       StarterPlayerScripts.Client
-    Controllers/FishingController
-    UI/         Hud, ReelMinigame, Theme
+    Controllers/FishingController, LightingController, PhaseController,
+                AmbientController
+    UI/         Hud, ReelMinigame, PhaseCard, CustomizePanel, LoadingScreen, Theme
 ```
 
-Balance the game in `src/shared/Config.luau` and `src/shared/FishData.luau`: prices, rarity odds, rod stats, bite timing and cooler size are all numbers there.
+Balance the game in `src/shared/Config.luau` and `src/shared/FishData.luau`: day length, restaurant colours and tiers, prices, rarity odds, rod stats, bite timing and cooler size are all numbers there. Reshape the island in `src/shared/IslandLayout.luau`.
 
-## Known Phase 1 limits
+## Known limits
 
-- Fish, food and buildings are simple shapes; detailed models come later (Phase 7 polish, or your own models).
+- Everything is built from Roblox parts; there are no custom meshes.
 - No sound yet.
+- Restaurant upgrades can only be previewed in Studio until money comes back with selling and cooking.
 - The reel minigame result is checked for timing on the server, but the minigame itself runs on the client.

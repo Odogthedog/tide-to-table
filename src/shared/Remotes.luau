@@ -12,6 +12,11 @@ local EVENTS = {
 	"FishingState", -- server -> client (state: string, info: table?)
 	"Notify", -- server -> client (text: string, kind: string?)
 	"DataChanged", -- server -> client (snapshot: table)
+	"DaySummary", -- server -> client (summary: table)
+	"TravelRequest", -- client -> server (destination: string)
+	"OpenCustomize", -- server -> client
+	"CustomizeRestaurant", -- client -> server (category: string, optionId: string)
+	"DevCommand", -- client -> server, Studio only (command: string, arg: any)
 }
 
 local FUNCTIONS = {

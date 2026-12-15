@@ -193,7 +193,7 @@ local function onFishingState(newState: string, info)
 		setState("idle")
 		Hud.ShowCatch(info)
 		if not info.stored then
-			Hud.Toast("Your cooler is full! Sell at the Fish Market.", "warning")
+			Hud.Toast("Your cooler is full. It empties at the end of the day.", "warning")
 		end
 	elseif newState == "escaped" then
 		ReelMinigame.Stop()

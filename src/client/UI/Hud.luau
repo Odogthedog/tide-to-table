@@ -123,7 +123,7 @@ function Hud.Build()
 	toastHolder.Name = "Toasts"
 	toastHolder.BackgroundTransparency = 1
 	toastHolder.AnchorPoint = Vector2.new(0.5, 0)
-	toastHolder.Position = UDim2.new(0.5, 0, 0, 16)
+	toastHolder.Position = UDim2.new(0.5, 0, 0, 84)
 	toastHolder.Size = UDim2.fromOffset(460, 200)
 	toastHolder.Parent = gui
 	local layout = Instance.new("UIListLayout")
@@ -150,7 +150,7 @@ function Hud.Build()
 		Position = UDim2.fromOffset(20, 148),
 		Size = UDim2.new(1, -40, 0, 38),
 		Text = "",
-		Font = Theme.BodyFont,
+		FontFace = Theme.Body,
 		TextColor3 = Theme.Colors.SubText,
 		TextWrapped = true,
 		Parent = catchCard,

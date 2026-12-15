@@ -1,19 +1,33 @@
--- Client entry point: builds the UI, then starts the controllers.
+-- Client entry point: loading screen, UI, then the controllers.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage:WaitForChild("Shared").Remotes)
 local Hud = require(script.UI.Hud)
 local ReelMinigame = require(script.UI.ReelMinigame)
+local PhaseCard = require(script.UI.PhaseCard)
+local CustomizePanel = require(script.UI.CustomizePanel)
+local LoadingScreen = require(script.UI.LoadingScreen)
 local FishingController = require(script.Controllers.FishingController)
+local LightingController = require(script.Controllers.LightingController)
+local PhaseController = require(script.Controllers.PhaseController)
+local AmbientController = require(script.Controllers.AmbientController)
+
+task.spawn(LoadingScreen.Run)
 
 Hud.Build()
 ReelMinigame.Init()
+PhaseCard.Init()
+CustomizePanel.Init()
+LightingController.Start()
 FishingController.Start()
+AmbientController.Start()
 
 local function onData(snapshot)
 	Hud.SetData(snapshot)
 	FishingController.OnData(snapshot)
+	PhaseController.OnData(snapshot)
+	CustomizePanel.OnData(snapshot)
 end
 
 Remotes.DataChanged.OnClientEvent:Connect(onData)
@@ -26,4 +40,10 @@ task.spawn(function()
 	if ok then
 		onData(snapshot)
 	end
+	-- Phase cards wait until the island has loaded.
+	while not ReplicatedStorage:GetAttribute("WorldReady") do
+		task.wait(0.2)
+	end
+	task.wait(1.2)
+	PhaseController.Start()
 end)
