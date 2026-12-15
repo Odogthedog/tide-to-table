@@ -16,11 +16,21 @@ local M = Enum.Material
 
 local function surfaceMaterial(x: number, z: number, h: number, slope: number, wet: boolean): Enum.Material
 	if h < 3.2 then
-		if h < -22 and math.noise(x / 70, z / 70, 5.5) > 0.15 then
-			return M.Rock
+		-- Seabed gets darker with depth, so deep water reads as deep blue.
+		if h < -18 then
+			if math.noise(x / 70, z / 70, 5.5) > 0.1 then
+				return M.Asphalt
+			end
+			return M.Mud
 		end
-		if h < -4 and math.noise(x / 30, z / 30, 8.1) > 0.35 then
-			return M.Ground -- darker seabed patches
+		if h < -8 then
+			if math.noise(x / 40, z / 40, 6.2) > 0.25 then
+				return M.Rock
+			end
+			return M.Sandstone
+		end
+		if h < -3 and math.noise(x / 30, z / 30, 8.1) > 0.4 then
+			return M.Ground -- seagrass patches
 		end
 		return M.Sand
 	end
@@ -52,8 +62,8 @@ local function surfaceMaterial(x: number, z: number, h: number, slope: number, w
 end
 
 local function deepMaterial(surface: Enum.Material): Enum.Material
-	if surface == M.Sand then
-		return M.Sand
+	if surface == M.Sand or surface == M.Sandstone or surface == M.Mud or surface == M.Asphalt then
+		return surface
 	end
 	if surface == M.Grass or surface == M.LeafyGrass or surface == M.Mud or surface == M.Ground then
 		return M.Ground
@@ -204,20 +214,24 @@ end
 -- Colours and water settings. Cheap, so it runs every time.
 function TerrainGenerator.ApplyLook()
 	local terrain = workspace.Terrain
-	terrain.WaterColor = Color3.fromRGB(20, 140, 160)
-	terrain.WaterTransparency = 0.85
-	terrain.WaterReflectance = 0.45
-	terrain.WaterWaveSize = 0.2
-	terrain.WaterWaveSpeed = 10
+	-- High transparency keeps the shallows clear; the deep-blue colour and
+	-- dark seabed take over as the water gets deeper.
+	terrain.WaterColor = Color3.fromRGB(12, 84, 118)
+	terrain.WaterTransparency = 0.92
+	terrain.WaterReflectance = 0.12
+	terrain.WaterWaveSize = 0.15
+	terrain.WaterWaveSpeed = 9
 
 	terrain:SetMaterialColor(M.Sand, Color3.fromRGB(226, 208, 165))
 	terrain:SetMaterialColor(M.Grass, Color3.fromRGB(106, 150, 72))
 	terrain:SetMaterialColor(M.LeafyGrass, Color3.fromRGB(76, 120, 56))
 	terrain:SetMaterialColor(M.Ground, Color3.fromRGB(110, 90, 66))
-	terrain:SetMaterialColor(M.Mud, Color3.fromRGB(78, 66, 52))
+	terrain:SetMaterialColor(M.Mud, Color3.fromRGB(56, 52, 46))
 	terrain:SetMaterialColor(M.Rock, Color3.fromRGB(118, 114, 108))
-	terrain:SetMaterialColor(M.Basalt, Color3.fromRGB(70, 68, 66))
 	terrain:SetMaterialColor(M.Slate, Color3.fromRGB(100, 104, 98))
+	terrain:SetMaterialColor(M.Sandstone, Color3.fromRGB(170, 160, 128))
+	terrain:SetMaterialColor(M.Basalt, Color3.fromRGB(70, 68, 66))
+	terrain:SetMaterialColor(M.Asphalt, Color3.fromRGB(36, 44, 52))
 
 	local clouds = terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
 	clouds.Cover = 0.5

@@ -6,7 +6,7 @@
 
 local IslandLayout = {}
 
-IslandLayout.Version = 2 -- bump to force the terrain to regenerate
+IslandLayout.Version = 3 -- bump to force the terrain to regenerate
 IslandLayout.SeaLevel = 0
 IslandLayout.Extent = 720 -- the generated square runs from -Extent to +Extent
 IslandLayout.Rx = 430 -- east-west radius of the island
@@ -229,7 +229,26 @@ function IslandLayout.waterLevel(x: number, z: number, h: number): number?
 		end
 	end
 	if h < IslandLayout.SeaLevel then
-		return IslandLayout.SeaLevel
+		-- Which kind of water a point is in, for choosing fish.
+function IslandLayout.habitat(x: number, z: number): string
+	for _, pond in IslandLayout.Ponds do
+		local dx, dz = x - pond.x, z - pond.z
+		if dx * dx + dz * dz < (pond.radius + 2) ^ 2 then
+			return "Pond"
+		end
+	end
+	local depth = IslandLayout.SeaLevel - IslandLayout.height(x, z)
+	if depth > 16 then
+		return "Deep"
+	end
+	local theta = math.atan2(z, x)
+	if math.cos(theta) > 0.45 and depth < 12 and IslandLayout.inland(x, z) < 0 then
+		return "Flats"
+	end
+	return "Reef"
+end
+
+return IslandLayout.SeaLevel
 	end
 	return nil
 end
@@ -283,6 +302,25 @@ function IslandLayout.isOnPad(x: number, z: number, extra: number): boolean
 		end
 	end
 	return false
+end
+
+-- Which kind of water a point is in, for choosing fish.
+function IslandLayout.habitat(x: number, z: number): string
+	for _, pond in IslandLayout.Ponds do
+		local dx, dz = x - pond.x, z - pond.z
+		if dx * dx + dz * dz < (pond.radius + 2) ^ 2 then
+			return "Pond"
+		end
+	end
+	local depth = IslandLayout.SeaLevel - IslandLayout.height(x, z)
+	if depth > 16 then
+		return "Deep"
+	end
+	local theta = math.atan2(z, x)
+	if math.cos(theta) > 0.45 and depth < 12 and IslandLayout.inland(x, z) < 0 then
+		return "Flats"
+	end
+	return "Reef"
 end
 
 return IslandLayout

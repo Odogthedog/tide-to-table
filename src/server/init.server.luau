@@ -13,15 +13,17 @@ local FishingService = require(script.Services.FishingService)
 local DayCycleService = require(script.Services.DayCycleService)
 local RestaurantService = require(script.Services.RestaurantService)
 local TravelService = require(script.Services.TravelService)
+local ShopService = require(script.Services.ShopService)
 
 DataService.Start()
 FishingService.Start()
 
-WorldBuilder.Build()
+local world = WorldBuilder.Build()
 
 DayCycleService.Start()
 RestaurantService.Start()
 TravelService.Start()
+ShopService.Start(world)
 
 local function load(player: Player)
 	local ok = pcall(function()

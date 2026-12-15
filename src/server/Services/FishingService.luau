@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local FishData = require(Shared.FishData)
+local Layout = require(Shared.IslandLayout)
 local Remotes = require(Shared.Remotes)
 
 local DataService = require(script.Parent.DataService)
@@ -21,10 +22,13 @@ local rng = Random.new()
 
 type Session = {
 	token: number,
-	state: string, -- "waiting" | "bite" | "reeling"
+	state: string, -- "flying" | "waiting" | "bite" | "reeling"
 	bobber: BasePart?,
 	beam: Beam?,
 	fish: any,
+	habitat: string,
+	weight: number,
+	value: number,
 	biteDeadline: number,
 	reelStart: number,
 }
@@ -38,12 +42,14 @@ local function notify(player: Player, text: string, kind: string?)
 end
 
 -- Builds the rod tool from parts so it needs no uploaded model.
-local function buildRod(): Tool
+local function buildRod(rodId: string): Tool
+	local rodInfo = Config.Rods[rodId] or Config.Rods[Config.StartingRod]
 	local tool = Instance.new("Tool")
 	tool.Name = ROD_NAME
 	tool.CanBeDropped = false
 	tool.RequiresHandle = true
-	tool.ToolTip = "Hold to charge your cast"
+	tool.ToolTip = rodInfo.name
+	tool:SetAttribute("RodId", rodId)
 	-- Handle's +Z points out of the hand, like a classic sword grip.
 	tool.Grip = CFrame.new(0, 0, -0.35, 0, 0, 1, 1, 0, 0, 0, 1, 0)
 
@@ -75,7 +81,7 @@ local function buildRod(): Tool
 	shaft.Name = "Shaft"
 	shaft.Shape = Enum.PartType.Cylinder
 	shaft.Size = Vector3.new(shaftLength, 0.16, 0.16)
-	shaft.Color = Color3.fromRGB(214, 190, 120)
+	shaft.Color = rodInfo.color
 	shaft.Material = Enum.Material.Wood
 	attach(shaft, CFrame.new(0, 0, 0.7 + shaftLength / 2) * CFrame.Angles(0, math.rad(90), 0))
 
@@ -85,7 +91,7 @@ local function buildRod(): Tool
 		ring.Name = "Joint"
 		ring.Shape = Enum.PartType.Cylinder
 		ring.Size = Vector3.new(0.08, 0.2, 0.2)
-		ring.Color = Color3.fromRGB(150, 120, 70)
+		ring.Color = rodInfo.color:Lerp(Color3.new(0, 0, 0), 0.3)
 		ring.Material = Enum.Material.Wood
 		attach(ring, CFrame.new(0, 0, 0.7 + i * (shaftLength / 5)) * CFrame.Angles(0, math.rad(90), 0))
 	end
@@ -117,7 +123,34 @@ local function giveRod(player: Player)
 	if backpack:FindFirstChild(ROD_NAME) or (character and character:FindFirstChild(ROD_NAME)) then
 		return
 	end
-	buildRod().Parent = backpack
+	local data = DataService.WaitFor(player)
+	buildRod(data and data.rod or Config.StartingRod).Parent = backpack
+end
+
+-- Swaps the player's rod for the one they have equipped in their save.
+function FishingService.RefreshRod(player: Player)
+	local data = DataService.Get(player)
+	local character = player.Character
+	local backpack = player:FindFirstChild("Backpack")
+	if not data or not backpack then
+		return
+	end
+	local wasHolding = false
+	for _, container in { character, backpack } do
+		if container then
+			local old = container:FindFirstChild(ROD_NAME)
+			if old then
+				wasHolding = wasHolding or container == character
+				old:Destroy()
+			end
+		end
+	end
+	local tool = buildRod(data.rod)
+	tool.Parent = backpack
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if wasHolding and humanoid then
+		humanoid:EquipTool(tool)
+	end
 end
 
 local function splash(position: Vector3, size: number)
@@ -275,8 +308,34 @@ local function onCast(player: Player, target: any)
 
 	tokenCounter += 1
 	local token = tokenCounter
-	local bobber = makeBobber(result.Position)
+	local landing = result.Position
+	local habitat = Layout.habitat(landing.X, landing.Z)
+	local flight = 0.35 + flat.Magnitude / 75
+
+	local session: Session = {
+		token = token,
+		state = "flying",
+		bobber = nil,
+		beam = nil,
+		fish = nil,
+		habitat = habitat,
+		weight = 0,
+		value = 0,
+		biteDeadline = 0,
+		reelStart = 0,
+	}
+	sessions[player] = session
+	-- The client flies a bobber along an arc; the real one lands after it.
+	Remotes.FishingState:FireClient(player, "cast", { landing = landing, flight = flight, habitat = habitat })
+	task.wait(flight)
+	if sessions[player] ~= session then
+		return
+	end
+
+	local bobber = makeBobber(landing)
 	bobber:SetAttribute("BaseY", bobber.Position.Y)
+	session.bobber = bobber
+	session.state = "waiting"
 
 	local beam = Instance.new("Beam")
 	beam.Attachment0 = tool:FindFirstChild("TipAttachment", true) :: Attachment
@@ -290,18 +349,8 @@ local function onCast(player: Player, target: any)
 	beam.CurveSize1 = -1
 	beam.Segments = 20
 	beam.Parent = bobber
-
-	local session: Session = {
-		token = token,
-		state = "waiting",
-		bobber = bobber,
-		beam = beam,
-		fish = nil,
-		biteDeadline = 0,
-		reelStart = 0,
-	}
-	sessions[player] = session
-	splash(result.Position, 0.5)
+	session.beam = beam
+	splash(landing, 0.5)
 
 	-- Gentle idle bob while waiting.
 	task.spawn(function()
@@ -321,7 +370,7 @@ local function onCast(player: Player, target: any)
 		if sessions[player] ~= session or session.state ~= "waiting" then
 			return
 		end
-		session.fish = FishData.roll(rod.luck, rng)
+		session.fish = FishData.roll(session.habitat, rod.luck, rng)
 		session.state = "bite"
 		session.biteDeadline = os.clock() + F.BiteWindow
 		moveBobber(bobber, -0.6, 0.12)
@@ -342,7 +391,7 @@ local function onHook(player: Player)
 	if not session then
 		return
 	end
-	if session.state == "waiting" then
+	if session.state == "waiting" or session.state == "flying" then
 		-- Reeled in before anything bit.
 		cleanup(player)
 		Remotes.FishingState:FireClient(player, "reset")
@@ -362,18 +411,26 @@ local function onHook(player: Player)
 	end
 	local rod = Config.Rods[data.rod]
 	local fish = session.fish
+	local weight, value, sizeT = FishData.rollSize(fish, rng)
+	session.weight = weight
+	session.value = value
 	session.state = "reeling"
 	session.reelStart = os.clock()
 	if session.bobber then
 		moveBobber(session.bobber, -0.35, 0.2)
 	end
 
+	local fight = FishData.fight(fish, sizeT)
 	Remotes.FishingState:FireClient(player, "reelStart", {
 		rarity = fish.rarity,
-		speed = fish.speed,
-		erratic = fish.erratic,
+		habitat = session.habitat,
+		big = sizeT > 0.6,
+		speed = fight.speed,
+		erratic = fight.erratic,
+		drain = fight.drain,
 		zoneSize = rod.zoneSize,
 		reelSpeed = rod.reelSpeed,
+		control = rod.control,
 	})
 
 	task.delay(F.MaxReelTime, function()
@@ -395,7 +452,8 @@ local function onReelResult(player: Player, success: any)
 	end
 
 	local fish = session.fish
-	local weight, value = FishData.rollSize(fish, rng)
+	local weight, value = session.weight, session.value
+	local landing = session.bobber and session.bobber.Position or nil
 	local stored = DataService.AddToCooler(player, { id = fish.id, weight = weight, value = value })
 	local isNew = DataService.RecordCatch(player, fish.id, weight)
 	DataService.RecordDaily(player, fish.name, weight, value)
@@ -415,6 +473,9 @@ local function onReelResult(player: Player, success: any)
 		value = value,
 		isNew = isNew,
 		stored = stored,
+		habitat = session.habitat,
+		color = fish.color,
+		position = landing,
 	})
 end
 

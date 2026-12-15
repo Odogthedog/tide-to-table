@@ -93,7 +93,7 @@ local function mapIsBaked(): boolean
 	return map ~= nil and map:GetAttribute("IslandVersion") == Layout.Version
 end
 
-local function buildAll(force: boolean)
+local function buildAll(force: boolean): ProximityPrompt
 	for _, name in { "Baseplate", "SpawnLocation", "Map" } do
 		local old = workspace:FindFirstChild(name)
 		if old then
@@ -130,12 +130,28 @@ local function buildAll(force: boolean)
 	-- Where things are, for clients (parts may not be streamed in yet).
 	ReplicatedStorage:SetAttribute("RestaurantPosition", Layout.RestaurantCFrame.Position)
 	ReplicatedStorage:SetAttribute("DockPosition", Layout.Dock.start + Layout.Dock.direction * (Layout.Dock.length * 0.6) + Vector3.new(0, 4, 0))
+	-- The Tackle Shop is rebuilt every start so its prompt is always fresh.
+	local oldShop = workspace:FindFirstChild("TackleShop")
+	if oldShop then
+		oldShop:Destroy()
+	end
+	local shopCounter = Props.BuildTackleShop(workspace)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Browse rods"
+	prompt.ObjectText = "Tackle Shop"
+	prompt.HoldDuration = 0.2
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = shopCounter
+	ReplicatedStorage:SetAttribute("ShopPosition", shopCounter.Position)
+
 	setProgress("Ready", 1)
+	return prompt
 end
 
 function WorldBuilder.Build()
-	buildAll(false)
-	return {}
+	local shopPrompt = buildAll(false)
+	return { ShopPrompt = shopPrompt }
 end
 
 -- Run from the Studio command bar to save the island into the place file.

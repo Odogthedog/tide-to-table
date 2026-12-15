@@ -17,6 +17,9 @@ local EVENTS = {
 	"OpenCustomize", -- server -> client
 	"CustomizeRestaurant", -- client -> server (category: string, optionId: string)
 	"DevCommand", -- client -> server, Studio only (command: string, arg: any)
+	"OpenShop", -- server -> client
+	"BuyRod", -- client -> server (rodId: string)
+	"EquipRod", -- client -> server (rodId: string)
 }
 
 local FUNCTIONS = {

@@ -172,13 +172,13 @@ function ReelMinigame.Stop()
 	gui.Enabled = false
 end
 
--- params: { rarity, speed, erratic, zoneSize, reelSpeed }
+-- params: { rarity, big, speed, erratic, drain, zoneSize, reelSpeed, control }
 function ReelMinigame.Start(params, onDone: (boolean) -> ())
 	ReelMinigame.Stop()
 	running = true
 
 	local rarity = FishData.Rarities[params.rarity]
-	titleLabel.Text = params.rarity
+	titleLabel.Text = params.big and (params.rarity .. "  ·  BIG") or params.rarity
 	titleLabel.TextColor3 = rarity and rarity.color or Theme.Colors.Text
 	hintLabel.Text = UserInputService.TouchEnabled and "Hold the screen to reel up" or "Hold click to reel up"
 
@@ -186,6 +186,8 @@ function ReelMinigame.Start(params, onDone: (boolean) -> ())
 	local speed = params.speed
 	local erratic = params.erratic
 	local reelSpeed = params.reelSpeed
+	local control = params.control or 1
+	local drain = params.drain or 0.18
 
 	zone.Size = UDim2.new(1, -8, zoneSize, 0)
 
@@ -193,8 +195,10 @@ function ReelMinigame.Start(params, onDone: (boolean) -> ())
 	local zoneVel = 0
 	local fishPos = 0.5
 	local fishTarget = 0.5
-	local fishTimer = 0
-	local progress = 0.3
+	local fishTimer = 0.3
+	local dartTimer = rng:NextNumber(1.5, 3) / (0.5 + erratic)
+	local dartBoost = 1
+	local progress = 0.25
 	local elapsed = 0
 	local seed = rng:NextNumber(0, 100)
 
@@ -209,35 +213,42 @@ function ReelMinigame.Start(params, onDone: (boolean) -> ())
 		dt = math.min(dt, 1 / 20)
 		elapsed += dt
 
-		-- Player zone: lift while holding, sink otherwise.
-		local accel = isHolding() and 3.2 or -2.6
-		zoneVel = math.clamp(zoneVel + accel * dt, -1.3, 1.3)
+		-- Player zone: lift while holding, sink otherwise. Better rods respond faster.
+		local accel = (isHolding() and 3.4 or -2.9) * control
+		zoneVel = math.clamp(zoneVel + accel * dt, -1.4, 1.4)
 		zonePos += zoneVel * dt
 		if zonePos < 0 then
 			zonePos = 0
-			zoneVel = math.max(zoneVel, 0) * 0.3
+			zoneVel = math.max(zoneVel, 0) * 0.25
 		elseif zonePos > 1 - zoneSize then
 			zonePos = 1 - zoneSize
-			zoneVel = math.min(zoneVel, 0) * 0.3
+			zoneVel = math.min(zoneVel, 0) * 0.25
 		end
 
-		-- Fish: picks new targets, faster and twitchier for harder fish.
+		-- Fish: picks new spots often, and sometimes darts across the whole bar.
 		fishTimer -= dt
-		if fishTimer <= 0 then
-			local jump = 0.15 + 0.6 * erratic
-			fishTarget = math.clamp(fishPos + rng:NextNumber(-jump, jump), 0.04, 0.96)
-			fishTimer = rng:NextNumber(0.5, 1.8) / (0.6 + erratic)
+		dartTimer -= dt
+		if dartTimer <= 0 then
+			fishTarget = (fishPos > 0.5) and rng:NextNumber(0.03, 0.3) or rng:NextNumber(0.7, 0.97)
+			dartBoost = 2.2
+			dartTimer = rng:NextNumber(1.2, 3.2) / (0.5 + erratic)
+			fishTimer = rng:NextNumber(0.5, 0.9)
+		elseif fishTimer <= 0 then
+			local jump = 0.2 + 0.55 * erratic
+			fishTarget = math.clamp(fishPos + rng:NextNumber(-jump, jump), 0.03, 0.97)
+			fishTimer = rng:NextNumber(0.25, 1.1) / (0.6 + erratic)
 		end
-		fishPos += (fishTarget - fishPos) * math.min(1, dt * speed * 2.4)
-		fishPos += math.noise(elapsed * (1 + 3 * erratic), seed) * dt * erratic * 0.8
-		fishPos = math.clamp(fishPos, 0.03, 0.97)
+		dartBoost = math.max(1, dartBoost - dt * 1.8)
+		fishPos += (fishTarget - fishPos) * math.min(1, dt * speed * 2.6 * dartBoost)
+		fishPos += math.noise(elapsed * (1.5 + 3.5 * erratic), seed) * dt * erratic * 1.1
+		fishPos = math.clamp(fishPos, 0.02, 0.98)
 
 		local inZone = fishPos >= zonePos and fishPos <= zonePos + zoneSize
-		if elapsed > 0.4 then -- short grace period at the start
+		if elapsed > 0.5 then -- short grace period at the start
 			if inZone then
-				progress += 0.3 * reelSpeed * dt
+				progress += 0.24 * reelSpeed * dt
 			else
-				progress -= 0.17 * (0.7 + 0.3 * speed) * dt
+				progress -= drain * dt
 			end
 		end
 		progress = math.clamp(progress, 0, 1)
@@ -245,7 +256,7 @@ function ReelMinigame.Start(params, onDone: (boolean) -> ())
 		-- Draw.
 		zone.Position = UDim2.new(0, 4, 1 - zonePos, 0)
 		fishIcon.Position = UDim2.new(0.5, math.sin(elapsed * 9) * 3, 1 - fishPos, 0)
-		fishIcon.Rotation = math.sin(elapsed * 6) * 15
+		fishIcon.Rotation = math.sin(elapsed * 6) * 15 + (dartBoost - 1) * 25
 		local zoneColor = inZone and Theme.Colors.Zone or Theme.Colors.Danger
 		zone.BackgroundColor3 = zoneColor
 		zoneStroke.Color = zoneColor

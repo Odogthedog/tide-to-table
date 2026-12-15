@@ -132,44 +132,19 @@ function Hud.Build()
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = toastHolder
 
-	-- Catch card.
-	catchCard = Theme.panel({
-		Name = "CatchCard",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.42),
-		Size = UDim2.fromOffset(360, 200),
-		Visible = false,
-		Parent = gui,
-	})
-	Theme.label({ Name = "Header", Position = UDim2.fromOffset(0, 10), Size = UDim2.new(1, 0, 0, 24), Text = "YOU CAUGHT", TextColor3 = Theme.Colors.SubText, Parent = catchCard })
-	Theme.label({ Name = "FishName", Position = UDim2.fromOffset(10, 38), Size = UDim2.new(1, -20, 0, 44), Text = "", Parent = catchCard })
-	Theme.label({ Name = "Rarity", Position = UDim2.fromOffset(0, 84), Size = UDim2.new(1, 0, 0, 22), Text = "", Parent = catchCard })
-	Theme.label({ Name = "Details", Position = UDim2.fromOffset(0, 114), Size = UDim2.new(1, 0, 0, 28), Text = "", TextColor3 = Theme.Colors.Money, Parent = catchCard })
-	Theme.label({
-		Name = "Description",
-		Position = UDim2.fromOffset(20, 148),
-		Size = UDim2.new(1, -40, 0, 38),
-		Text = "",
-		FontFace = Theme.Body,
-		TextColor3 = Theme.Colors.SubText,
-		TextWrapped = true,
-		Parent = catchCard,
-	})
-	local newBadge = Theme.label({
-		Name = "New",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, -18, 0, 10),
-		Size = UDim2.fromOffset(84, 30),
-		Rotation = 12,
-		Text = "NEW!",
-		BackgroundTransparency = 0,
-		BackgroundColor3 = Theme.Colors.Danger,
-		Visible = false,
-		Parent = catchCard,
-	})
-	Theme.corner(newBadge, 8)
-	local cardScale = Instance.new("UIScale")
-	cardScale.Parent = catchCard
+	-- Catch notifications stack just below the centre of the screen.
+	catchCard = Instance.new("Frame")
+	catchCard.Name = "CatchFeed"
+	catchCard.BackgroundTransparency = 1
+	catchCard.AnchorPoint = Vector2.new(0.5, 0)
+	catchCard.Position = UDim2.fromScale(0.5, 0.6)
+	catchCard.Size = UDim2.fromOffset(440, 170)
+	catchCard.Parent = gui
+	local feedLayout = Instance.new("UIListLayout")
+	feedLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	feedLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	feedLayout.Padding = UDim.new(0, 6)
+	feedLayout.Parent = catchCard
 end
 
 function Hud.SetData(snapshot)
@@ -252,46 +227,114 @@ function Hud.Toast(text: string, kind: string?)
 	end)
 end
 
-local cardToken = 0
+local feedOrder = 0
+local HABITAT_NAMES = {
+	Pond = "Pond",
+	Flats = "Lagoon flats",
+	Reef = "Reef",
+	Deep = "Deep water",
+}
+
+-- A compact catch notification, in the style of a shooter's kill feed:
+-- a rarity stripe, CAUGHT + the fish's name, details underneath, value on the right.
 function Hud.ShowCatch(info)
-	cardToken += 1
-	local token = cardToken
+	feedOrder -= 1
 	local rarity = FishData.Rarities[info.rarity]
 	local color = rarity and rarity.color or Theme.Colors.Text
 
-	local nameLabel = catchCard:FindFirstChild("FishName") :: TextLabel
-	local rarityLabel = catchCard:FindFirstChild("Rarity") :: TextLabel
-	local details = catchCard:FindFirstChild("Details") :: TextLabel
-	local description = catchCard:FindFirstChild("Description") :: TextLabel
-	local newBadge = catchCard:FindFirstChild("New") :: TextLabel
-	local stroke = catchCard:FindFirstChildOfClass("UIStroke") :: UIStroke
-	local scale = catchCard:FindFirstChildOfClass("UIScale") :: UIScale
+	local row = Instance.new("Frame")
+	row.LayoutOrder = feedOrder
+	row.Size = UDim2.fromOffset(420, 50)
+	row.BackgroundColor3 = Color3.fromRGB(10, 14, 20)
+	row.BackgroundTransparency = 1
+	row.BorderSizePixel = 0
+	row.ClipsDescendants = true
+	row.Parent = catchCard
+	Theme.corner(row, 6)
+	local gradient = Instance.new("UIGradient")
+	gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.8, 0.15),
+		NumberSequenceKeypoint.new(1, 0.6),
+	})
+	gradient.Parent = row
 
-	nameLabel.Text = info.name
-	nameLabel.TextColor3 = color
-	rarityLabel.Text = string.upper(info.rarity)
-	rarityLabel.TextColor3 = color
-	details.Text = string.format("%.2f kg   ·   %s", info.weight, formatMoney(info.value))
-	description.Text = info.stored and info.description or "Cooler full! This one went back in the sea."
-	newBadge.Visible = info.isNew
-	stroke.Color = color
-	stroke.Transparency = 0.1
+	local stripe = Instance.new("Frame")
+	stripe.Size = UDim2.new(0, 4, 1, 0)
+	stripe.BackgroundColor3 = color
+	stripe.BorderSizePixel = 0
+	stripe.Parent = row
 
-	catchCard.Visible = true
-	scale.Scale = 0.6
-	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local function label(text: string, x: number, y: number, w: number, h: number, size: number, font: Font, c: Color3, align: Enum.TextXAlignment?)
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Position = UDim2.fromOffset(x, y)
+		l.Size = UDim2.fromOffset(w, h)
+		l.Text = text
+		l.TextSize = size
+		l.FontFace = font
+		l.TextColor3 = c
+		l.TextXAlignment = align or Enum.TextXAlignment.Left
+		l.TextTransparency = 1
+		l.Parent = row
+		return l
+	end
 
-	task.delay(3.2, function()
-		if cardToken ~= token then
-			return
+	local tag = info.stored and "CAUGHT" or "RELEASED"
+	local labels = {
+		label(tag, 16, 7, 80, 18, 14, Theme.Bold, color),
+		label(string.upper(info.name), 16 + (#tag * 9) + 8, 6, 250, 20, 17, Theme.Bold, Theme.Colors.Text),
+		label(string.format("%s  ·  %.2f kg  ·  %s", info.rarity, info.weight, HABITAT_NAMES[info.habitat] or ""), 16, 27, 300, 16, 13, Theme.Body, Theme.Colors.SubText),
+		label("+" .. formatMoney(info.value), 300, 0, 104, 50, 20, Theme.Bold, Theme.Colors.Money, Enum.TextXAlignment.Right),
+	}
+	if info.isNew then
+		local newTag = label("NEW", 300, 6, 40, 16, 12, Theme.Bold, Color3.fromRGB(14, 20, 28), Enum.TextXAlignment.Center)
+		newTag.Position = UDim2.fromOffset(250, 29)
+		newTag.BackgroundColor3 = color
+		newTag:SetAttribute("Badge", true)
+		Theme.corner(newTag, 4)
+		table.insert(labels, newTag)
+	end
+
+	-- slide up and punch in
+	local scale = Instance.new("UIScale")
+	scale.Scale = 1.15
+	scale.Parent = row
+	row.Position = UDim2.fromOffset(0, 12)
+	local fast = TweenInfo.new(0.18, Enum.EasingStyle.Quad)
+	TweenService:Create(scale, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	TweenService:Create(row, fast, { BackgroundTransparency = 0.25 }):Play()
+	for _, l in labels do
+		TweenService:Create(l, fast, { TextTransparency = 0 }):Play()
+		if l:GetAttribute("Badge") then
+			TweenService:Create(l, fast, { BackgroundTransparency = 0 }):Play()
 		end
-		local out = TweenService:Create(scale, TweenInfo.new(0.2), { Scale = 0.01 })
-		out:Play()
-		out.Completed:Wait()
-		if cardToken == token then
-			catchCard.Visible = false
+	end
+
+	task.delay(3.6, function()
+		local out = TweenInfo.new(0.35, Enum.EasingStyle.Quad)
+		TweenService:Create(row, out, { BackgroundTransparency = 1, Size = UDim2.fromOffset(420, 0) }):Play()
+		TweenService:Create(stripe, out, { BackgroundTransparency = 1 }):Play()
+		for _, l in labels do
+			TweenService:Create(l, out, { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
 		end
+		task.wait(0.4)
+		row:Destroy()
 	end)
+
+	-- keep at most three on screen
+	local rows = {}
+	for _, child in catchCard:GetChildren() do
+		if child:IsA("Frame") then
+			table.insert(rows, child)
+		end
+	end
+	if #rows > 3 then
+		table.sort(rows, function(a, b)
+			return a.LayoutOrder > b.LayoutOrder
+		end)
+		rows[1]:Destroy()
+	end
 end
 
 function Hud.Gui(): ScreenGui

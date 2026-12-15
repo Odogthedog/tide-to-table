@@ -7,16 +7,18 @@ Config.AutosaveInterval = 60 -- seconds
 Config.StartingMoney = 0
 Config.CoolerSlots = 10
 
--- Rods. Only the Bamboo Rod is sold in Phase 1; the rest arrive with the shop in Phase 4.
---   zoneSize        fraction of the reel track covered by the green catch zone
+-- Rods, from the starter to the best. Bought at the Tackle Shop on the dock.
+--   zoneSize        fraction of the reel track covered by the catch zone
 --   reelSpeed       how fast the catch meter fills while the fish is in the zone
+--   control         how quickly the zone responds to you (higher = easier)
 --   luck            raises the odds of rarer fish
 --   maxCastDistance studs, at full power
 Config.Rods = {
-	BambooRod = { name = "Bamboo Rod", price = 0, zoneSize = 0.28, reelSpeed = 1.0, luck = 1.0, maxCastDistance = 45 },
-	FiberglassRod = { name = "Fiberglass Rod", price = 800, zoneSize = 0.32, reelSpeed = 1.15, luck = 1.2, maxCastDistance = 55 },
-	CarbonRod = { name = "Carbon Rod", price = 4000, zoneSize = 0.36, reelSpeed = 1.3, luck = 1.45, maxCastDistance = 65 },
-	DeepSeaRod = { name = "Deep-Sea Rod", price = 20000, zoneSize = 0.4, reelSpeed = 1.5, luck = 1.8, maxCastDistance = 80 },
+	BambooRod = { order = 1, name = "Bamboo Rod", price = 0, zoneSize = 0.17, reelSpeed = 1.0, control = 1.0, luck = 1.0, maxCastDistance = 42, color = Color3.fromRGB(214, 190, 120), blurb = "Hand-cut bamboo. It gets the job done." },
+	FiberglassRod = { order = 2, name = "Fiberglass Rod", price = 800, zoneSize = 0.2, reelSpeed = 1.15, control = 1.1, luck = 1.15, maxCastDistance = 52, color = Color3.fromRGB(240, 240, 235), blurb = "Light and forgiving. Casts further." },
+	CarbonRod = { order = 3, name = "Carbon Rod", price = 4000, zoneSize = 0.23, reelSpeed = 1.3, control = 1.2, luck = 1.3, maxCastDistance = 64, color = Color3.fromRGB(40, 42, 48), blurb = "Stiff and sensitive. Feel every bite." },
+	DeepSeaRod = { order = 4, name = "Deep-Sea Rod", price = 20000, zoneSize = 0.26, reelSpeed = 1.5, control = 1.3, luck = 1.5, maxCastDistance = 78, color = Color3.fromRGB(30, 80, 150), blurb = "Built for tuna and marlin past the drop-off." },
+	LegendRod = { order = 5, name = "Tidecaller", price = 75000, zoneSize = 0.3, reelSpeed = 1.75, control = 1.45, luck = 1.8, maxCastDistance = 92, color = Color3.fromRGB(230, 180, 50), blurb = "Gold-wrapped. Legends seem drawn to it." },
 }
 Config.StartingRod = "BambooRod"
 
@@ -25,7 +27,7 @@ Config.Fishing = {
 	BiteDelayMin = 2.5, -- seconds after the bobber lands
 	BiteDelayMax = 7,
 	BiteWindow = 1.4, -- seconds the player has to hook after a bite
-	MinReelTime = 1.5, -- a "caught" result faster than this is rejected
+	MinReelTime = 2.5, -- a "caught" result faster than this is rejected
 	MaxReelTime = 60,
 	CastCooldown = 0.75,
 }

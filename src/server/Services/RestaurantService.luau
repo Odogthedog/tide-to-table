@@ -152,6 +152,8 @@ function RestaurantService.Start()
 			RestaurantService.SetTier(math.clamp(math.floor(arg), 1, #Config.Restaurant.Tiers))
 		elseif command == "skip" then
 			DayCycleService.Skip()
+		elseif command == "money" then
+			DataService.AddMoney(player, 5000)
 		end
 	end)
 end

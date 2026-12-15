@@ -364,6 +364,63 @@ local function signpost(folder: Folder, at: Vector3, labels: { { text: string, t
 	end
 end
 
+-- The Tackle Shop hut beside the dock. Built every start (not baked), and
+-- returns the part that carries the shop prompt.
+function Props.BuildTackleShop(parent: Instance): BasePart
+	local Config = require(ReplicatedStorage:WaitForChild("Shared").Config)
+	local d = Layout.Dock
+	local right = Vector3.new(-d.direction.Z, 0, d.direction.X)
+	local pos = Layout.DockPad.position + right * 15 - d.direction * 6
+	local y = Layout.height(pos.X, pos.Z)
+	local o = CFrame.lookAt(Vector3.new(pos.X, y, pos.Z), Vector3.new(pos.X, y, pos.Z) - right)
+	local shop = Builder.model("TackleShop", parent)
+	local walls = Color3.fromRGB(70, 110, 140)
+	local trim = Color3.fromRGB(240, 238, 230)
+
+	Builder.part(shop, o * CFrame.new(0, 0.4, 0), Vector3.new(15, 1.2, 11), WOOD_DARK, M.WoodPlanks)
+	Builder.wall(shop, o * CFrame.new(0, 1, -5), 14, 9, 0.5, walls, M.WoodPlanks, { { -5.5, 5.5, 3.6, 7.5 } })
+	Builder.wall(shop, o * CFrame.new(0, 1, 5), 14, 9, 0.5, walls, M.WoodPlanks)
+	Builder.wall(shop, o * CFrame.new(-7, 1, 0) * CFrame.Angles(0, math.rad(90), 0), 10, 9, 0.5, walls, M.WoodPlanks, { { -1.5, 2.5, 0, 7.5 } })
+	Builder.wall(shop, o * CFrame.new(7, 1, 0) * CFrame.Angles(0, math.rad(90), 0), 10, 9, 0.5, walls, M.WoodPlanks)
+	for _, x in { -7, 7 } do
+		for _, z in { -5, 5 } do
+			Builder.part(shop, o * CFrame.new(x, 5.5, z), Vector3.new(0.7, 9, 0.7), trim, M.Wood)
+		end
+	end
+	-- tin roof sloping back
+	local roof = o * CFrame.new(0, 10.6, 0) * CFrame.Angles(math.rad(7), 0, 0)
+	Builder.part(shop, roof, Vector3.new(17, 0.3, 14), Color3.fromRGB(170, 175, 180), M.CorrodedMetal)
+	for x = -8, 8, 1.1 do
+		Builder.part(shop, roof * CFrame.new(x, 0.2, 0), Vector3.new(0.25, 0.15, 14), Color3.fromRGB(150, 155, 160), M.CorrodedMetal)
+	end
+	-- counter and striped awning over the window
+	local counter = Builder.part(shop, o * CFrame.new(0, 4.6, -5.9), Vector3.new(11.5, 0.35, 2), trim, M.Wood)
+	for k = 0, 5 do
+		local stripe = Builder.part(shop, o * CFrame.new(-5 + k * 2, 9, -6.8) * CFrame.Angles(math.rad(-22), 0, 0), Vector3.new(2, 0.15, 3.6), (k % 2 == 0) and Color3.fromRGB(230, 80, 60) or trim, M.Fabric)
+		stripe.CanCollide = false
+	end
+	-- sign
+	local sign = Builder.part(shop, o * CFrame.new(0, 12.2, -5.6), Vector3.new(10, 2, 0.3), trim, M.WoodPlanks)
+	Builder.sign(sign, "TACKLE & BAIT", Color3.fromRGB(40, 70, 100), Enum.NormalId.Front)
+	-- rod rack on the back wall, one rod per tier in its colour
+	local k = 0
+	for _, rod in Config.Rods do
+		local x = -5 + (rod.order - 1) * 2.5
+		Builder.part(shop, o * CFrame.new(x, 5.5, 4.4) * CFrame.Angles(0, 0, math.rad(8)), Vector3.new(0.2, 8, 0.2), rod.color, M.SmoothPlastic)
+		Builder.part(shop, o * CFrame.new(x - 0.1, 2.6, 4.2), Vector3.new(0.45, 0.45, 0.3), Color3.fromRGB(50, 52, 56), M.Metal)
+		k += 1
+	end
+	Builder.part(shop, o * CFrame.new(0, 9, 4.5), Vector3.new(13, 0.3, 0.6), WOOD, M.Wood)
+	-- bait buckets and a net
+	for i, color in { Color3.fromRGB(230, 200, 60), Color3.fromRGB(60, 130, 200), Color3.fromRGB(230, 90, 60) } do
+		Builder.cylinderY(shop, o * CFrame.new(-4 + i * 1.8, 2, -8.2), 1.8, 1.4, color, M.SmoothPlastic)
+	end
+	local lamp = Builder.part(shop, o * CFrame.new(0, 9.6, -1), Vector3.new(0.9, 0.6, 0.9), Color3.fromRGB(255, 225, 170), M.Glass)
+	Builder.nightLight(lamp, WARM, 16, 1)
+	lamp.Material = M.Glass
+	return counter
+end
+
 function Props.Build(parent: Instance, onProgress: ((number) -> ())?)
 	local folder = Instance.new("Folder")
 	folder.Name = "Nature"

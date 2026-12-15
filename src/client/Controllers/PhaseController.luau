@@ -246,7 +246,7 @@ local function buildDevPanel()
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local panel = Theme.panel({
 		Position = UDim2.new(0, 12, 0.5, -100),
-		Size = UDim2.fromOffset(150, 214),
+		Size = UDim2.fromOffset(150, 252),
 		Parent = gui,
 	})
 	local layout = Instance.new("UIListLayout")
@@ -277,6 +277,7 @@ local function buildDevPanel()
 		end)
 	end
 	add("Skip phase", "skip")
+	add("+$5,000", "money")
 	add("Shack", "tier", 1)
 	add("Beach Grill", "tier", 2)
 	add("Seafood House", "tier", 3)

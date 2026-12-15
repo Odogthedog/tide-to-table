@@ -30,6 +30,7 @@ local function defaultData()
 		version = 1,
 		money = Config.StartingMoney,
 		rod = Config.StartingRod,
+		ownedRods = { [Config.StartingRod] = true },
 		cooler = {}, -- { { id, weight, value } }
 		journal = {}, -- [fishId] = { caught = n, heaviest = kg }
 		stats = { totalCaught = 0, totalEarned = 0 },
@@ -66,6 +67,8 @@ local function reconcile(data)
 	if not Config.Rods[data.rod] then
 		data.rod = Config.StartingRod
 	end
+	data.ownedRods[Config.StartingRod] = true
+	data.ownedRods[data.rod] = true
 	return data
 end
 
@@ -94,6 +97,7 @@ function DataService.Snapshot(player: Player)
 	return {
 		money = data.money,
 		rod = data.rod,
+		ownedRods = data.ownedRods,
 		cooler = data.cooler,
 		coolerSlots = Config.CoolerSlots,
 		journal = data.journal,
