@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Layout = require(ReplicatedStorage:WaitForChild("Shared").IslandLayout)
+local Assets = require(script.Parent.Assets)
 local Builder = require(script.Parent.Builder)
 local Flora = require(script.Parent.Flora)
 
@@ -240,18 +241,21 @@ local function placeUnderwater(parent: Instance, rng: Random, yieldEvery: () -> 
 		end
 		yieldEvery()
 	end
-	-- A ring of kelp and coral around the rim of the blue hole.
-	local hole = Layout.BlueHole
-	for k = 1, 22 do
-		local a = k / 22 * math.pi * 2 + rng:NextNumber(-0.1, 0.1)
-		local r = hole.radius * rng:NextNumber(0.55, 0.85)
-		local px, pz = hole.position.X + math.cos(a) * r, hole.position.Z + math.sin(a) * r
-		if not Layout.nearDock(px, pz, 7) then
-			local g = Vector3.new(px, Layout.height(px, pz), pz)
-			if k % 2 == 0 then
-				Flora.Kelp(folder, g, rng, 0)
-			else
-				Flora.Coral(folder, g, rng, 1.2)
+	-- Kelp and coral along the sides of the dock's deep channel.
+	local ch = Layout.DeepChannel
+	local right = Vector3.new(-ch.direction.Z, 0, ch.direction.X)
+	for along = ch.from + 60, 320, 14 do
+		for _, side in { -1, 1 } do
+			local p = ch.start + ch.direction * along + right * side * rng:NextNumber(ch.coreWidth + 8, ch.coreWidth + 30)
+			if not Layout.nearDock(p.X, p.Z, 9) and rng:NextNumber() < 0.6 then
+				local g = Vector3.new(p.X, Layout.height(p.X, p.Z), p.Z)
+				if g.Y < -6 then
+					if rng:NextNumber() < 0.5 then
+						Flora.Kelp(folder, g, rng, 0)
+					else
+						Flora.Coral(folder, g, rng, 1.1)
+					end
+				end
 			end
 		end
 	end
@@ -466,9 +470,11 @@ function Props.BuildTackleShop(parent: Instance): BasePart
 	end
 	-- tin roof sloping back
 	local roof = o * CFrame.new(0, 10.6, 0) * CFrame.Angles(math.rad(7), 0, 0)
-	Builder.part(shop, roof, Vector3.new(17, 0.3, 14), Color3.fromRGB(170, 175, 180), M.CorrodedMetal)
-	for x = -8, 8, 1.1 do
-		Builder.part(shop, roof * CFrame.new(x, 0.2, 0), Vector3.new(0.25, 0.15, 14), Color3.fromRGB(150, 155, 160), M.CorrodedMetal)
+	if not Assets.panel("RoofTin", shop, roof, Vector3.new(17, 0.35, 14), Color3.fromRGB(170, 175, 180), M.CorrodedMetal) then
+		Builder.part(shop, roof, Vector3.new(17, 0.3, 14), Color3.fromRGB(170, 175, 180), M.CorrodedMetal)
+		for x = -8, 8, 1.1 do
+			Builder.part(shop, roof * CFrame.new(x, 0.2, 0), Vector3.new(0.25, 0.15, 14), Color3.fromRGB(150, 155, 160), M.CorrodedMetal)
+		end
 	end
 	-- counter and striped awning over the window
 	local counter = Builder.part(shop, o * CFrame.new(0, 4.6, -5.9), Vector3.new(11.5, 0.35, 2), trim, M.Wood)

@@ -228,10 +228,10 @@ function FishData.fight(f, sizeT: number, rodPower: number)
 	return {
 		strength = strength,
 		over = over,
-		speed = math.min(4.5, f.speed * (0.9 + 0.25 * sizeT) * (1 + 0.07 * over)),
-		erratic = math.min(1.4, f.erratic * (0.9 + 0.2 * sizeT)),
-		drain = 0.08 + 0.022 * f.power + 0.04 * sizeT + 0.09 * over, -- how fast the meter empties
-		gain = 1 / (0.75 + 0.06 * f.power + 0.25 * sizeT), -- big, strong fish take longer to bring in
+		speed = math.min(4.2, f.speed * (0.82 + 0.2 * sizeT) * (1 + 0.06 * over)),
+		erratic = math.min(1.3, f.erratic * (0.8 + 0.2 * sizeT)),
+		drain = 0.08 + 0.016 * f.power + 0.03 * sizeT + 0.08 * over, -- how fast the meter empties
+		gain = 1 / (0.75 + 0.045 * f.power + 0.2 * sizeT), -- big, strong fish take longer to bring in
 		zoneScale = 1 - math.min(0.4, 0.045 * over),
 	}
 end

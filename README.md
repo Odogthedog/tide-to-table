@@ -34,6 +34,15 @@ Aim the cast with the cursor (or where you touch). The marker shows where it lan
 
 Sounds use the ones built into Roblox so they always load. Swap in better ones from the Creator Store by pasting their ids into `src/shared/Sounds.luau`.
 
+## Import the 3D assets (one time, about 2 minutes)
+
+Trees, palms, bushes, banana plants, rocks and the tin and shingle roofs have real 3D models in `assets/TideToTable_Assets.obj` (made by `tools/make_assets.py`). Until you import them, the game uses the simpler part-built versions.
+
+1. In Studio, open the **Avatar** tab (or **File** menu) and click **Import 3D**.
+2. Pick `assets/TideToTable_Assets.obj` from the project folder. Keep the default settings (make sure **Merge Meshes** is off) and click **Import**.
+3. In the Explorer, drag the imported model into **ServerStorage** and rename it to `TideAssets`.
+4. Run the Bake command (below) and save the place. Trees and rocks are rebuilt from the models; roofs pick them up on every start.
+
 ## Set up in Roblox Studio (one time)
 
 1. Install Rojo. Easiest: install [Aftman](https://github.com/LPGhatguy/aftman), then run `aftman install` in this folder. Or download `rojo` from the [Rojo releases](https://github.com/rojo-rbx/rojo/releases/tag/v7.4.4).

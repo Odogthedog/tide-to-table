@@ -3,6 +3,7 @@
 
 local CollectionService = game:GetService("CollectionService")
 
+local Assets = require(script.Parent.Assets)
 local Builder = require(script.Parent.Builder)
 
 local Flora = {}
@@ -41,9 +42,41 @@ function Flora.sway(model: Model, base: Vector3, amp: number, speed: number, hei
 	return model
 end
 
+-- Uses a mesh from the imported asset pack when there is one. `stiffness`
+-- maps each piece kind to how much of the sway it takes (0 = none, 1 = full).
+local function meshVariant(prefix: string, parent: Instance, ground: Vector3, rng: Random, scale: number, style, amp: number, speed: number, stiffness: { [string]: number }): Model?
+	local names = Assets.list(prefix)
+	if #names == 0 then
+		return nil
+	end
+	local name = names[rng:NextInteger(1, #names)]
+	local cf = CFrame.new(ground) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+	local model = Assets.place(name, parent, cf, scale, style)
+	if not model then
+		return nil
+	end
+	local height = 1
+	for _, part in model:GetChildren() do
+		if part:IsA("BasePart") then
+			height = math.max(height, part.Position.Y + part.Size.Y / 2 - ground.Y)
+			local kind = string.match(part.Name, "_(%w+)$")
+			part:SetAttribute("SwayK", stiffness[kind or ""] or 1)
+		end
+	end
+	return Flora.sway(model, ground, amp, speed, height)
+end
+
 -- Coconut palm with a curved, ringed trunk and drooping fronds.
 function Flora.Palm(parent: Instance, ground: Vector3, rng: Random, scale: number?)
 	local s = scale or rng:NextNumber(0.85, 1.25)
+	local mesh = meshVariant("Palm", parent, ground - Vector3.new(0, 0.6, 0), rng, s, {
+		Trunk = { color = vary(Color3.fromRGB(140, 112, 82), rng, 0.08), material = M.Wood, collide = true },
+		Fronds = { color = vary(pick(rng, LEAF_GREENS), rng, 0.08), material = M.Grass },
+		Coconuts = { color = Color3.fromRGB(110, 86, 52), material = M.Wood },
+	}, 1.6, 0.55, { Trunk = 0.3, Coconuts = 0.9, Fronds = 1 })
+	if mesh then
+		return mesh
+	end
 	local model = Builder.model("Palm", parent)
 	local segments = 9
 	local height = 22 * s
@@ -95,6 +128,13 @@ end
 -- Broad tropical tree: forked trunk with clustered leafy canopy.
 function Flora.Broadleaf(parent: Instance, ground: Vector3, rng: Random, scale: number?)
 	local s = scale or rng:NextNumber(0.8, 1.3)
+	local mesh = meshVariant("Broadleaf", parent, ground - Vector3.new(0, 0.8, 0), rng, s, {
+		Trunk = { color = vary(Color3.fromRGB(105, 82, 62), rng, 0.1), material = M.Wood, collide = true },
+		Leaves = { color = vary(pick(rng, LEAF_GREENS), rng, 0.1), material = M.Grass },
+	}, 1.1, 0.4, { Trunk = 0.2, Leaves = 1 })
+	if mesh then
+		return mesh
+	end
 	local model = Builder.model("Tree", parent)
 	local bark = vary(Color3.fromRGB(105, 82, 62), rng, 0.1)
 	local trunkH = 11 * s
@@ -133,6 +173,13 @@ end
 -- Giant kapok tree with buttress roots and a wide, high canopy.
 function Flora.Kapok(parent: Instance, ground: Vector3, rng: Random, scale: number?)
 	local s = scale or rng:NextNumber(0.9, 1.2)
+	local mesh = meshVariant("Kapok", parent, ground - Vector3.new(0, 1, 0), rng, s, {
+		Trunk = { color = Color3.fromRGB(150, 140, 125), material = M.Wood, collide = true },
+		Leaves = { color = vary(pick(rng, LEAF_GREENS), rng, 0.08), material = M.Grass },
+	}, 0.7, 0.3, { Trunk = 0.1, Leaves = 1 })
+	if mesh then
+		return mesh
+	end
 	local model = Builder.model("Kapok", parent)
 	local bark = Color3.fromRGB(150, 140, 125)
 	local h = 30 * s
@@ -165,8 +212,21 @@ function Flora.Kapok(parent: Instance, ground: Vector3, rng: Random, scale: numb
 end
 
 function Flora.Bush(parent: Instance, ground: Vector3, rng: Random, flowering: boolean?)
-	local model = Builder.model("Bush", parent)
 	local green = vary(pick(rng, LEAF_GREENS), rng, 0.15)
+	local mesh = meshVariant("Bush", parent, ground - Vector3.new(0, 0.3, 0), rng, rng:NextNumber(0.7, 1.15), {
+		Leaves = { color = green, material = M.Grass },
+	}, 3, 0.7, { Leaves = 1 })
+	if mesh then
+		if flowering then
+			local bloom = pick(rng, { Color3.fromRGB(240, 80, 110), Color3.fromRGB(250, 200, 70), Color3.fromRGB(245, 245, 245), Color3.fromRGB(230, 110, 200) })
+			for _ = 1, rng:NextInteger(6, 10) do
+				local off = Vector3.new(rng:NextNumber(-2.2, 2.2), rng:NextNumber(1.4, 3), rng:NextNumber(-2.2, 2.2))
+				Builder.part(mesh, CFrame.new(ground + off), Vector3.new(0.5, 0.5, 0.5), bloom, M.SmoothPlastic, { Shape = Enum.PartType.Ball, CanCollide = false, CastShadow = false })
+			end
+		end
+		return mesh
+	end
+	local model = Builder.model("Bush", parent)
 	for _ = 1, rng:NextInteger(3, 5) do
 		local size = rng:NextNumber(2.4, 4.6)
 		local off = Vector3.new(rng:NextNumber(-1.8, 1.8), size * 0.25, rng:NextNumber(-1.8, 1.8))
@@ -257,6 +317,21 @@ function Flora.Log(parent: Instance, ground: Vector3, rng: Random)
 end
 
 function Flora.Rocks(parent: Instance, ground: Vector3, rng: Random)
+	local names = Assets.list("Rock")
+	if #names > 0 then
+		local model = Builder.model("Rocks", parent)
+		for _ = 1, rng:NextInteger(1, 3) do
+			local at = ground + Vector3.new(rng:NextNumber(-2, 2), -0.4, rng:NextNumber(-2, 2))
+			local cf = CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0)
+			local rock = Assets.place(names[rng:NextInteger(1, #names)], model, cf, rng:NextNumber(0.35, 0.9), {
+				Rock = { color = vary(Color3.fromRGB(125, 120, 112), rng, 0.12), material = M.Slate, collide = true },
+			})
+			if rock then
+				rock.Parent = model
+			end
+		end
+		return model
+	end
 	local model = Builder.model("Rocks", parent)
 	for _ = 1, rng:NextInteger(2, 4) do
 		local size = Vector3.new(rng:NextNumber(1, 3), rng:NextNumber(0.8, 2), rng:NextNumber(1, 3))
@@ -290,6 +365,13 @@ end
 
 -- Banana plant: a soft trunk with huge, drooping, torn paddle leaves.
 function Flora.Banana(parent: Instance, ground: Vector3, rng: Random)
+	local mesh = meshVariant("Banana", parent, ground - Vector3.new(0, 0.3, 0), rng, rng:NextNumber(0.85, 1.2), {
+		Trunk = { color = Color3.fromRGB(110, 125, 70), material = M.Wood, collide = true },
+		Leaves = { color = vary(Color3.fromRGB(95, 160, 70), rng, 0.08), material = M.Grass },
+	}, 4, 0.6, { Trunk = 0.3, Leaves = 1 })
+	if mesh then
+		return mesh
+	end
 	local model = Builder.model("Banana", parent)
 	local s = rng:NextNumber(0.85, 1.2)
 	local h = 7 * s

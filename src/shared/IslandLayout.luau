@@ -6,7 +6,7 @@
 
 local IslandLayout = {}
 
-IslandLayout.Version = 4 -- bump to force the terrain to regenerate
+IslandLayout.Version = 5 -- bump to force the terrain to regenerate
 IslandLayout.SeaLevel = 0
 IslandLayout.Extent = 960 -- the detailed seabed runs from -Extent to +Extent; open ocean continues past it
 IslandLayout.Rx = 430 -- east-west radius of the island
@@ -81,9 +81,10 @@ local function baseHeight(x: number, z: number): number
 	local shelfEnd = math.min(entry, -9)
 	local h
 	if s < 12 then
-		h = lerp(shoreH, entry, s / 12)
+		h = lerp(shoreH, entry, smooth(0, 12, s))
 	elseif s < 12 + shelf then
-		h = lerp(entry, shelfEnd, (s - 12) / shelf)
+		local t = (s - 12) / shelf
+		h = lerp(entry, shelfEnd, t * t * 0.5 + t * 0.5)
 	else
 		h = lerp(shelfEnd, -56, smooth(0, 150, s - 12 - shelf))
 	end
@@ -119,9 +120,10 @@ do
 		cframe = CFrame.lookAt(Vector3.new(start.X, 0, start.Z), Vector3.new(start.X, 0, start.Z) + dir),
 	}
 	IslandLayout.DockPad = { position = coastPoint(DOCK_THETA, -24), radius = 18, height = 3 }
-	-- A blue hole under the end of the dock: a sudden drop into deep water,
-	-- so deep-sea fish can be caught from the dock.
-	IslandLayout.BlueHole = { position = start + dir * 162, radius = 46, depth = -38 }
+	-- A natural deep channel that winds out from the end of the dock to the
+	-- drop-off, with gently sloping sides, so deep-sea fish can be caught
+	-- from the dock without the dock sitting in a crater.
+	IslandLayout.DeepChannel = { start = start, direction = dir, from = 70, depthAtDock = -22, coreWidth = 16, edgeWidth = 55 }
 end
 
 -- Lighthouse: rocky north point.
@@ -171,10 +173,35 @@ end
 -- Final height
 ---------------------------------------------------------------------------
 
+-- Carves the dock's deep channel into a height. Gentle sides, a winding
+-- centreline, and a slow deepening toward the open sea.
+function IslandLayout.channel(x: number, z: number, h: number): number
+	local ch = IslandLayout.DeepChannel
+	local rel = Vector3.new(x - ch.start.X, 0, z - ch.start.Z)
+	local along = rel.X * ch.direction.X + rel.Z * ch.direction.Z
+	if along < ch.from - 40 then
+		return h
+	end
+	local across = rel.X * -ch.direction.Z + rel.Z * ch.direction.X
+	across += math.noise(along / 90, SEED + 11) * 14 * smooth(120, 260, along) -- wanders once clear of the dock
+	local reach = ch.coreWidth + ch.edgeWidth
+	if math.abs(across) > reach then
+		return h
+	end
+	local start = smooth(ch.from - 40, ch.from + 50, along) -- rises gently to meet the shallows near shore
+	local target = lerp(ch.depthAtDock, -40, smooth(170, 380, along)) + 1.5 * math.noise(x / 25, z / 25, SEED + 12)
+	local w = 1 - smooth(ch.coreWidth, reach, math.abs(across))
+	w = w * start
+	if target < h then
+		return lerp(h, target, w)
+	end
+	return h
+end
+
 local function flatten(h: number, x: number, z: number, pad, target: number?): number
 	local dx, dz = x - pad.position.X, z - pad.position.Z
 	local d = math.sqrt(dx * dx + dz * dz)
-	local falloff = 30
+	local falloff = 45
 	if d > pad.radius + falloff then
 		return h
 	end
@@ -211,14 +238,8 @@ function IslandLayout.height(x: number, z: number): number
 		end
 	end
 
-	-- The blue hole at the end of the dock.
-	local hole = IslandLayout.BlueHole
-	local hx, hz = x - hole.position.X, z - hole.position.Z
-	local hd = math.sqrt(hx * hx + hz * hz)
-	if hd < hole.radius then
-		local wall = smooth(hole.radius * 0.45, hole.radius, hd)
-		h = math.min(h, lerp(hole.depth, h, wall))
-	end
+	-- The deep channel out from the dock.
+	h = IslandLayout.channel(x, z, h)
 
 	-- Flat ground for buildings.
 	h = flatten(h, x, z, IslandLayout.RestaurantPad, IslandLayout.RestaurantPad.height)

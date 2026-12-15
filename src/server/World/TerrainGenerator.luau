@@ -14,17 +14,24 @@ local CHUNK = 48
 
 local M = Enum.Material
 
+-- Thresholds are jittered with noise so materials blend into each other in
+-- ragged, natural edges instead of straight lines.
+local function jitter(x: number, z: number, seed: number, amount: number): number
+	return (math.noise(x / 14, z / 14, seed) + 0.5 * math.noise(x / 5, z / 5, seed + 0.5)) * amount
+end
+
 local function surfaceMaterial(x: number, z: number, h: number, slope: number, wet: boolean): Enum.Material
-	if h < 3.2 then
+	if h < 3.2 + jitter(x, z, 1.1, 0.8) then
 		-- Seabed gets darker with depth, so deep water reads as deep blue.
-		if h < -18 then
+		local depthNoise = jitter(x, z, 2.2, 4)
+		if h < -20 + depthNoise then
 			if math.noise(x / 70, z / 70, 5.5) > 0.1 then
 				return M.Asphalt
 			end
 			return M.Mud
 		end
-		if h < -8 then
-			if math.noise(x / 40, z / 40, 6.2) > 0.25 then
+		if h < -10 + depthNoise then
+			if math.noise(x / 40, z / 40, 6.2) + jitter(x, z, 6.3, 0.2) > 0.25 then
 				return M.Rock
 			end
 			return M.Sandstone
@@ -32,36 +39,41 @@ local function surfaceMaterial(x: number, z: number, h: number, slope: number, w
 		if Layout.isClearSand(x, z) then
 			return M.Sand -- open white-sand patches
 		end
-		if h < -3 and math.noise(x / 30, z / 30, 8.1) > 0.35 then
+		if h < -3 and math.noise(x / 30, z / 30, 8.1) + jitter(x, z, 8.2, 0.15) > 0.35 then
 			return M.Ground -- seagrass beds
 		end
-		if h < -4 and math.noise(x / 22, z / 22, 9.4) > 0.3 then
+		if h < -4 and math.noise(x / 22, z / 22, 9.4) + jitter(x, z, 9.5, 0.15) > 0.3 then
 			return M.Pavement -- rubble and old coral
 		end
 		return M.Sand
 	end
-	if slope > 1.15 then
+	local sj = jitter(x, z, 3.1, 0.12)
+	if slope > 1.15 + sj then
 		return M.Rock
 	end
-	if h > 64 then
+	if h > 64 + jitter(x, z, 3.2, 6) then
 		return (math.noise(x / 25, z / 25, 3.3) > 0) and M.Rock or M.Basalt
 	end
-	if slope > 0.75 then
+	if slope > 0.75 + sj then
 		return M.Slate
 	end
-	if Layout.isNearPond(x, z, 4) then
+	if Layout.isNearPond(x, z, 4 + jitter(x, z, 3.4, 2)) then
 		return M.Mud
 	end
-	if Layout.pathDistance(x, z) < 4.5 then
+	if Layout.pathDistance(x, z) < 4.5 + jitter(x, z, 3.5, 1.2) then
 		return M.Ground
 	end
-	if h < 5 or (wet and h < 6) then
+	local beachTop = 5 + jitter(x, z, 3.6, 1.6)
+	if h < beachTop or (wet and h < beachTop + 1) then
 		return M.Sand
 	end
-	if h > 48 and slope > 0.45 then
+	if h < beachTop + 1.5 and math.noise(x / 6, z / 6, 3.7) > 0 then
+		return M.Sand -- sand creeping into the grass at the top of the beach
+	end
+	if h > 48 and slope > 0.45 + sj then
 		return M.Rock
 	end
-	if Layout.forest(x, z) > 0 then
+	if Layout.forest(x, z) + jitter(x, z, 3.8, 0.12) > 0 then
 		return M.LeafyGrass
 	end
 	return M.Grass

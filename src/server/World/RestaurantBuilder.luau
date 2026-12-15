@@ -19,6 +19,7 @@ local RestaurantBuilder = {}
 local M = Enum.Material
 local rad = math.rad
 local P = Builder.part
+local Assets = require(script.Parent.Assets)
 
 local WOOD = Color3.fromRGB(160, 118, 80)
 local WOOD_DARK = Color3.fromRGB(102, 76, 54)
@@ -288,9 +289,11 @@ local function buildShack(model: Model, o: CFrame, c: Colors, rng: Random, name:
 	local frontY, backY = wy + H + 0.6, wy + H - 1.1
 	local pitch = math.atan((frontY - backY) / D)
 	local roofCf = o * CFrame.new(0, (frontY + backY) / 2 + 0.1, 0) * CFrame.Angles(pitch, 0, 0)
-	P(model, roofCf, Vector3.new(W + 4, 0.3, D + 5), c.Roof, M.CorrodedMetal)
-	for x = -W / 2 - 1.5, W / 2 + 1.5, 1.1 do
-		P(model, roofCf * CFrame.new(x, 0.22, 0), Vector3.new(0.3, 0.2, D + 5), c.Roof:Lerp(Color3.new(0, 0, 0), 0.15), M.CorrodedMetal)
+	if not Assets.panel("RoofTin", model, roofCf, Vector3.new(W + 4, 0.35, D + 5), c.Roof, M.CorrodedMetal) then
+		P(model, roofCf, Vector3.new(W + 4, 0.3, D + 5), c.Roof, M.CorrodedMetal)
+		for x = -W / 2 - 1.5, W / 2 + 1.5, 1.1 do
+			P(model, roofCf * CFrame.new(x, 0.22, 0), Vector3.new(0.3, 0.2, D + 5), c.Roof:Lerp(Color3.new(0, 0, 0), 0.15), M.CorrodedMetal)
+		end
 	end
 	-- rafters showing under the roof
 	for x = -W / 2, W / 2, 4 do
@@ -387,9 +390,12 @@ local function gableRoof(model: Model, cf: CFrame, length: number, span: number,
 	for _, side in { -1, 1 } do
 		local panel = cf * CFrame.new(0, rise / 2, side * (span / 4 + overhang / 2 - 0.4)) * CFrame.Angles(side * angle, 0, 0)
 		P(model, panel, Vector3.new(length + overhang * 2, 0.5, slopeLen), c.Roof, M.Slate)
-		-- shingle courses
-		for k = -3, 3 do
-			P(model, panel * CFrame.new(0, 0.3, k * slopeLen / 8), Vector3.new(length + overhang * 2, 0.12, 0.25), c.Roof:Lerp(Color3.new(0, 0, 0), 0.18), M.Slate, { CastShadow = false })
+		-- shingles: the mesh panel if the asset pack is imported, else simple courses
+		local shingles = Assets.panel("RoofShingle", model, panel * CFrame.new(0, 0.45, 0) * CFrame.Angles(0, side > 0 and math.pi or 0, 0), Vector3.new(length + overhang * 2, 0.45, slopeLen), c.Roof:Lerp(Color3.new(0, 0, 0), 0.08), M.Slate)
+		if not shingles then
+			for k = -3, 3 do
+				P(model, panel * CFrame.new(0, 0.3, k * slopeLen / 8), Vector3.new(length + overhang * 2, 0.12, 0.25), c.Roof:Lerp(Color3.new(0, 0, 0), 0.18), M.Slate, { CastShadow = false })
+			end
 		end
 		-- fascia
 		P(model, panel * CFrame.new(0, -0.1, side * slopeLen / 2), Vector3.new(length + overhang * 2 + 0.2, 0.9, 0.3), c.Trim, M.Wood)
@@ -443,6 +449,7 @@ local function buildGrill(model: Model, o: CFrame, c: Colors, rng: Random, name:
 	local porchD = 14
 	local porchCf = o * CFrame.new(0, fy + H - 1.2, bz - D / 2 - porchD / 2) * CFrame.Angles(rad(-6), 0, 0)
 	P(model, porchCf, Vector3.new(W + 2, 0.4, porchD + 1), c.Roof, M.Slate)
+	Assets.panel("RoofShingle", model, porchCf * CFrame.new(0, 0.4, 0) * CFrame.Angles(0, math.pi, 0), Vector3.new(W + 2, 0.4, porchD + 1), c.Roof:Lerp(Color3.new(0, 0, 0), 0.08), M.Slate)
 	P(model, porchCf * CFrame.new(0, -0.3, -porchD / 2 - 0.3), Vector3.new(W + 2.2, 0.8, 0.3), c.Trim, M.Wood)
 	for x = -W / 2, W / 2, W / 4 do
 		P(model, o * CFrame.new(x, fy + (H - 1.6) / 2, bz - D / 2 - porchD + 0.5), Vector3.new(0.8, H - 1.6, 0.8), c.Trim, M.Wood)

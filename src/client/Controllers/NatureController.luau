@@ -91,8 +91,10 @@ local function cache(s: Swayer)
 			if owner == s.model then
 				table.insert(parts, d)
 				table.insert(origin, d.CFrame)
+				local fixed = d:GetAttribute("SwayK") :: number?
 				local k = math.clamp((d.Position.Y - s.pivot.Y) / height, 0, 1)
-				table.insert(bend, k * k * 0.6 + k * 0.4)
+				-- mesh trees: each piece moves as one, by its own stiffness
+				table.insert(bend, fixed or (k * k * 0.6 + k * 0.4))
 			end
 		end
 	end
